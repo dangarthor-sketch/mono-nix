@@ -1,0 +1,80 @@
+{ pkgs, ... }:
+let
+  dot = ../dotfiles;
+in
+{
+  # ── Editor predeterminado: vim ───────────────────────────
+  home.sessionVariables = {
+    EDITOR = "vim";
+    VISUAL = "vim";
+    SUDO_EDITOR = "vim";
+  };
+  # también para las apps lanzadas desde el escritorio
+  systemd.user.sessionVariables = {
+    EDITOR = "vim";
+    VISUAL = "vim";
+    SUDO_EDITOR = "vim";
+  };
+
+  # ── bash ─────────────────────────────────────────────────
+  programs.bash = {
+    enable = true;
+    initExtra = ''
+      # zoxide: 'z carpeta' para saltar a directorios
+      command -v zoxide >/dev/null && eval "$(zoxide init bash)"
+
+      # Mostrar fetch al abrir la terminal (solo si hay una terminal real)
+      if [ -t 1 ] && command -v fetch >/dev/null; then
+          fetch
+      fi
+    '';
+  };
+
+  # ── kitty (terminal predeterminado) ──────────────────────
+  xdg.configFile."kitty/kitty.conf".source = "${dot}/kitty/kitty.conf";
+  xdg.configFile."xdg-terminals.list".text = "kitty.desktop\n";
+  xdg.configFile."kde-xdg-terminals.list".text = "kitty.desktop\n";
+
+  # ── btop ─────────────────────────────────────────────────
+  programs.btop = {
+    enable = true;
+    settings = {
+      color_theme = "mono-nix";
+      theme_background = false;
+      rounded_corners = false;
+    };
+  };
+  xdg.configFile."btop/themes/mono-nix.theme".source = "${dot}/btop/mono-nix.theme";
+
+  # ── fastfetch ────────────────────────────────────────────
+  xdg.configFile."fastfetch/config.jsonc".source = "${dot}/fastfetch/config.jsonc";
+
+  # ── Asociaciones de archivos ─────────────────────────────
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications =
+      let
+        vim = "vim.desktop";
+        brave = "brave-browser.desktop";
+        textTypes = [
+          "text/plain" "text/markdown" "text/x-markdown" "text/x-log" "text/x-readme"
+          "text/x-csrc" "text/x-chdr" "text/x-c++src" "text/x-c++hdr"
+          "text/x-python" "text/x-python3" "text/x-script.python"
+          "text/x-shellscript" "application/x-shellscript" "text/x-sh"
+          "text/x-nix" "text/rust" "text/x-rust" "text/x-go" "text/x-java" "text/x-lua"
+          "text/x-makefile" "text/x-cmake" "text/css" "text/javascript" "application/javascript"
+          "application/json" "application/x-yaml" "text/x-yaml" "application/yaml"
+          "application/toml" "text/x-toml" "application/xml" "text/xml" "text/x-tex"
+          "text/x-diff" "text/x-patch" "application/x-desktop" "text/x-ini"
+          "application/x-wine-extension-ini" "text/csv" "text/x-gitignore"
+        ];
+      in
+      (builtins.listToAttrs (map (t: { name = t; value = vim; }) textTypes))
+      // {
+        "text/html" = brave;
+        "x-scheme-handler/http" = brave;
+        "x-scheme-handler/https" = brave;
+        "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+      };
+  };
+}

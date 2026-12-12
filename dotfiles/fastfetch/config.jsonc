@@ -1,0 +1,20 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": { "type": "small", "padding": { "top": 1, "right": 3 } },
+  "display": { "separator": "  ", "color": { "keys": "38;2;126;186;228", "title": "38;2;235;235;235" }, "key": { "width": 8 } },
+  "modules": [
+    { "type": "custom", "format": "\u001b[1;38;2;235;235;235mMONO // NIX\u001b[0m \u001b[38;2;90;90;90mblack · white · snow\u001b[0m" },
+    { "type": "custom", "format": "\u001b[38;2;42;42;42m▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀\u001b[0m" },
+    { "type": "os",       "key": "OS" },
+    { "type": "kernel",   "key": "KERNEL" },
+    { "type": "de",       "key": "DE" },
+    { "type": "wm",       "key": "WM" },
+    { "type": "shell",    "key": "SHELL" },
+    { "type": "terminal", "key": "TERM" },
+    { "type": "cpu",      "key": "CPU" },
+    { "type": "memory",   "key": "MEM" },
+    { "type": "uptime",   "key": "UP" },
+    "break",
+    { "type": "colors", "symbol": "block" }
+  ]
+}

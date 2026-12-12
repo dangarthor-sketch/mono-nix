@@ -1,0 +1,286 @@
+# niri (compositor) + Quickshell (barra, dock y lanzador) con el rice Mono Nix.
+# Solo afecta a la sesión "niri"; la de Plasma sigue igual.
+{ config, pkgs, user, ... }:
+let
+  dot = ../dotfiles;
+  wallpaper = "${dot}/wallpapers/metallic-abstract-3840x2160.jpg";
+  polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
+  font = "JetBrainsMono Nerd Font";
+
+  # Paleta Mono Nix
+  bg = "0a0a0a";
+  fg = "ebebeb";
+  dim = "8c8c8c";
+  nix = "7ebae4";     # azul Nix claro
+  nixDark = "5277c3"; # azul Nix oscuro
+in
+{
+  # ── Quickshell ───────────────────────────────────────────
+  # Enlace directo al repo (no al store) para que Quickshell recargue en vivo
+  # al editar dotfiles/quickshell, sin tener que reconstruir.
+  xdg.configFile."quickshell".source =
+    config.lib.file.mkOutOfStoreSymlink "/home/${user}/nixos-config/dotfiles/quickshell";
+
+  # ── niri ─────────────────────────────────────────────────
+  xdg.configFile."niri/config.kdl".text = ''
+    // Mono Nix · niri. Generado desde ~/nixos-config/home/niri.nix
+    // Atajos: Super+Shift+/ muestra la chuleta.
+
+    input {
+        keyboard {
+            xkb {
+                layout "es"
+                variant "cat"
+            }
+            numlock
+        }
+        touchpad {
+            tap
+            natural-scroll
+            dwt
+        }
+        warp-mouse-to-focus
+    }
+
+    layout {
+        gaps 10
+        center-focused-column "never"
+        background-color "transparent"
+
+        preset-column-widths {
+            proportion 0.33333
+            proportion 0.5
+            proportion 0.66667
+            proportion 1.0
+        }
+        default-column-width { proportion 1.0; }
+
+        focus-ring { off; }
+        border { off; }
+
+        shadow {
+            on
+            softness 30
+            spread 4
+            offset x=0 y=6
+            color "#00000088"
+        }
+
+        tab-indicator {
+            active-color "#${nix}"
+            inactive-color "#3a3a3a"
+        }
+    }
+
+    overview {
+        backdrop-color "#${bg}"
+    }
+
+    prefer-no-csd
+    screenshot-path "~/Imágenes/Capturas/%Y-%m-%d_%H-%M-%S.png"
+    hotkey-overlay { skip-at-startup; }
+
+    environment {
+        // Apps Qt/KDE con el tema MonoNix y el menú "Abrir con" de Dolphin
+        QT_QPA_PLATFORMTHEME "kde"
+        XDG_MENU_PREFIX "plasma-"
+    }
+
+    spawn-at-startup "swaybg" "-m" "fill" "-i" "${wallpaper}"
+    spawn-at-startup "quickshell"
+    spawn-at-startup "mako"
+    spawn-at-startup "${polkitAgent}"
+    // Apagar la pantalla a los 15 min de inactividad
+    spawn-at-startup "swayidle" "-w" "timeout" "900" "niri msg action power-off-monitors"
+
+    // El fondo también se ve detrás de los escritorios en la vista general
+    layer-rule {
+        match namespace="^wallpaper$"
+        place-within-backdrop true
+    }
+
+    // Esquinas redondeadas para todas las ventanas
+    window-rule {
+        geometry-corner-radius 10
+        clip-to-geometry true
+    }
+    // Ventanas inactivas algo transparentes
+    window-rule {
+        match is-active=false
+        opacity 0.88
+    }
+    // Dolphin, Ajustes, Kate, Obsidian y VS Code al 92 % aun estando activas
+    window-rule {
+        match is-active=true app-id=r#"^(org\.kde\.dolphin|systemsettings|org\.kde\.kate|obsidian|code|Code)$"#
+        opacity 0.92
+    }
+    // Diálogos pequeños flotantes
+    window-rule {
+        match app-id=r#"^(org\.kde\.kcalc|org\.kde\.polkit-kde-authentication-agent-1|pavucontrol)$"#
+        open-floating true
+    }
+
+    workspace "1"
+    workspace "2"
+    workspace "3"
+    workspace "4"
+
+    binds {
+        Mod+K hotkey-overlay-title="Mostrar atajos de teclado" { show-hotkey-overlay; }
+
+        // Programas
+        Mod+Return hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
+        Ctrl+Alt+T { spawn "kitty"; }
+        Mod+Space hotkey-overlay-title="Lanzador de apps" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+        Mod+D { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+        // Toque corto de Super (keyd lo convierte en F13; xkb la llama XF86Tools)
+        XF86Tools hotkey-overlay-title="Menú de inicio (toque de Super)" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+        F13 { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+        // F14 (XF86Launch5): cerrar sesión
+        XF86Launch5 hotkey-overlay-title="Cerrar sesión" { quit; }
+        F14 { quit; }
+        Mod+Shift+D hotkey-overlay-title="Lanzador en lista (fuzzel)" { spawn "fuzzel"; }
+        Mod+E hotkey-overlay-title="Archivos (Dolphin)" { spawn "dolphin"; }
+        Mod+B hotkey-overlay-title="Navegador (Brave)" { spawn "brave"; }
+
+        // Ventanas
+        Mod+Q repeat=false { close-window; }
+        Mod+W repeat=false { toggle-overview; }
+        Mod+O repeat=false { toggle-overview; }
+
+        Mod+Left  { focus-column-left; }
+        Mod+Right { focus-column-right; }
+        Mod+Up    { focus-window-or-workspace-up; }
+        Mod+Down  { focus-window-or-workspace-down; }
+        Mod+H     { focus-column-left; }
+        Mod+L     { focus-column-right; }
+        Mod+J     { focus-window-or-workspace-down; }
+
+        Mod+Ctrl+Left  { move-column-left; }
+        Mod+Ctrl+Right { move-column-right; }
+        Mod+Ctrl+Up    { move-window-up-or-to-workspace-up; }
+        Mod+Ctrl+Down  { move-window-down-or-to-workspace-down; }
+        Mod+Ctrl+H     { move-column-left; }
+        Mod+Ctrl+L     { move-column-right; }
+        Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
+        Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
+
+        Mod+Home      { focus-column-first; }
+        Mod+End       { focus-column-last; }
+        Mod+Ctrl+Home { move-column-to-first; }
+        Mod+Ctrl+End  { move-column-to-last; }
+
+        Mod+Comma  { consume-or-expel-window-left; }
+        Mod+Period { consume-or-expel-window-right; }
+
+        Mod+R       { switch-preset-column-width; }
+        Mod+Shift+R { switch-preset-window-height; }
+        Mod+F       { maximize-column; }
+        Mod+Shift+F { fullscreen-window; }
+        Mod+C       { center-column; }
+        Mod+Minus   { set-column-width "-10%"; }
+        Mod+Plus    { set-column-width "+10%"; }
+        Mod+V       { toggle-window-floating; }
+        Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+        Mod+T       { toggle-column-tabbed-display; }
+
+        // Escritorios
+        Mod+1 { focus-workspace 1; }
+        Mod+2 { focus-workspace 2; }
+        Mod+3 { focus-workspace 3; }
+        Mod+4 { focus-workspace 4; }
+        Mod+5 { focus-workspace 5; }
+        Mod+Shift+1 { move-column-to-workspace 1; }
+        Mod+Shift+2 { move-column-to-workspace 2; }
+        Mod+Shift+3 { move-column-to-workspace 3; }
+        Mod+Shift+4 { move-column-to-workspace 4; }
+        Mod+Shift+5 { move-column-to-workspace 5; }
+        Mod+Page_Down      { focus-workspace-down; }
+        Mod+Page_Up        { focus-workspace-up; }
+        Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+        Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+        Mod+Tab            { focus-workspace-previous; }
+
+        Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+        Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+        Mod+Shift+WheelScrollDown { focus-column-right; }
+        Mod+Shift+WheelScrollUp   { focus-column-left; }
+
+        // Capturas (se guardan en ~/Imágenes/Capturas y se copian al portapapeles)
+        Print      { screenshot; }
+        Ctrl+Print { screenshot-screen; }
+        Alt+Print  { screenshot-window; }
+
+        // Teclas multimedia / brillo
+        XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+        XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+        XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+        XF86AudioPlay        allow-when-locked=true { spawn "playerctl" "play-pause"; }
+        XF86AudioNext        allow-when-locked=true { spawn "playerctl" "next"; }
+        XF86AudioPrev        allow-when-locked=true { spawn "playerctl" "previous"; }
+        XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+        XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+
+        // Sistema
+        Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+        Mod+Shift+P { power-off-monitors; }
+        Mod+Shift+E { quit; }
+        Ctrl+Alt+Delete { quit; }
+    }
+  '';
+
+  # ── Lanzador: fuzzel ─────────────────────────────────────
+  programs.fuzzel = {
+    enable = true;
+    settings = {
+      main = {
+        font = "${font}:size=11";
+        terminal = "kitty";
+        icon-theme = "breeze-dark";
+        prompt = "\"  \"";
+        lines = 10;
+        width = 40;
+        horizontal-pad = 20;
+        vertical-pad = 14;
+        inner-pad = 8;
+      };
+      colors = {
+        background = "${bg}ee";
+        text = "${fg}ff";
+        prompt = "${nix}ff";
+        input = "${fg}ff";
+        placeholder = "${dim}ff";
+        match = "${nix}ff";
+        selection = "${fg}ff";
+        selection-text = "${bg}ff";
+        selection-match = "${nixDark}ff";
+        border = "${nix}ff";
+      };
+      border = { width = 2; radius = 12; };
+    };
+  };
+
+  # ── Notificaciones: mako ─────────────────────────────────
+  services.mako = {
+    enable = true;
+    settings = {
+      font = "${font} 10";
+      background-color = "#${bg}ee";
+      text-color = "#${fg}";
+      border-color = "#${nix}";
+      progress-color = "over #${nixDark}";
+      border-size = 2;
+      border-radius = 12;
+      padding = "12";
+      margin = "10";
+      width = 360;
+      max-icon-size = 48;
+      default-timeout = 6000;
+      anchor = "top-right";
+      "urgency=critical" = {
+        border-color = "#ff3b30";
+        default-timeout = 0;
+      };
+    };
+  };
+}

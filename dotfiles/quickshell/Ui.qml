@@ -1,0 +1,57 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Estado compartido de la interfaz (lanzador abierto, apps fijadas en el dock…)
+Singleton {
+    property bool launcherOpen: false
+
+    // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth")
+    property string popup: ""
+    property string popupScreen: ""
+    property real popupX: 0
+
+    // Abre/cierra el menú `name` debajo de `item` (un elemento de la barra)
+    function togglePopup(name, item, screenName) {
+        if (popup === name && popupScreen === screenName) { popup = ""; return; }
+        const p = item.mapToItem(null, item.width / 2, 0);
+        popupX = p.x;
+        popupScreen = screenName;
+        popup = name;
+    }
+
+    // qs ipc call panel open wifi|bluetooth|volume · qs ipc call panel close
+    IpcHandler {
+        target: "panel"
+        function open(name: string): void {
+            const s = Quickshell.screens[0];
+            popupScreen = s.name;
+            popupX = s.width - 200;
+            popup = name;
+        }
+        function close(): void { popup = ""; }
+    }
+
+    // Apps fijadas en el dock (id del .desktop sin la extensión)
+    readonly property var pinned: [
+        "brave-browser",
+        "spotify",
+        "kitty",
+        "org.kde.dolphin",
+        "code",
+        "md.obsidian.Obsidian",
+        "systemsettings"
+    ]
+
+    // Busca la entrada .desktop que corresponde al app_id de una ventana
+    function entryFor(appId) {
+        if (!appId) return null;
+        return DesktopEntries.byId(appId) || DesktopEntries.heuristicLookup(appId);
+    }
+
+    function iconFor(entry, appId) {
+        const name = entry && entry.icon ? entry.icon : appId;
+        return Quickshell.iconPath(name || "", "application-x-executable");
+    }
+}

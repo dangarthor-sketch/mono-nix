@@ -1,0 +1,84 @@
+# Mono Nix — tema de GRUB
+# Las fuentes .pf2 (JetBrains Mono) se generan al construir: ver modules/boot-theme.nix
+
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
+desktop-color: "#0a0a0a"
+terminal-font: "JetBrainsMono-Regular Regular 20"
+
+# ── cabecera ─────────────────────────────────────────────
++ label {
+    left = 8%
+    top = 13%
+    width = 50%
+    height = 48
+    text = "nixos"
+    font = "JetBrainsMono-ExtraBold Regular 40"
+    color = "#ebebeb"
+}
++ label {
+    left = 8%
+    top = 13%+56
+    width = 50%
+    height = 24
+    text = "elige qué arrancar"
+    font = "JetBrainsMono-Regular Regular 16"
+    color = "#7ebae4"
+}
+
+# ── menú ─────────────────────────────────────────────────
++ boot_menu {
+    left = 8%
+    top = 24%
+    width = 40%
+    height = 34%
+    item_font = "JetBrainsMono-Regular Regular 20"
+    selected_item_font = "JetBrainsMono-ExtraBold Regular 20"
+    item_color = "#8c8c8c"
+    selected_item_color = "#0a0a0a"
+    item_height = 40
+    item_padding = 14
+    item_spacing = 6
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
+# ── cuenta atrás ─────────────────────────────────────────
++ progress_bar {
+    id = "__timeout__"
+    left = 8%
+    top = 60%
+    width = 40%
+    height = 2
+    bg_color = "#2a2a2a"
+    fg_color = "#7ebae4"
+    border_color = "#2a2a2a"
+    bar_style = "progress_bg_*.png"
+    highlight_style = "progress_hl_*.png"
+    show_text = false
+}
++ label {
+    id = "__timeout__"
+    left = 8%
+    top = 60%+12
+    width = 40%
+    height = 24
+    text = "arranque automático en %d s"
+    font = "JetBrainsMono-Regular Regular 16"
+    color = "#8c8c8c"
+}
+
+# ── ayuda ────────────────────────────────────────────────
++ label {
+    left = 8%
+    top = 100%-56
+    width = 84%
+    height = 24
+    text = "↑↓ elegir   ⏎ arrancar   e editar   c consola"
+    font = "JetBrainsMono-Regular Regular 16"
+    color = "#5a5a5a"
+}

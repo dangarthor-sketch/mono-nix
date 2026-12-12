@@ -1,0 +1,18 @@
+{
+  "KPlugin": {
+    "Id": "mononix",
+    "Name": "Mono Nix",
+    "Description": "Breeze con paneles m\u00e1s redondeados",
+    "License": "LGPL",
+    "Version": "1.0",
+    "Authors": [
+      {
+        "Name": "local"
+      }
+    ]
+  },
+  "X-Plasma-API": "5.0",
+  "X-Plasma-FallbackTheme": [
+    "default"
+  ]
+}
