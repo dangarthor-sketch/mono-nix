@@ -41,7 +41,8 @@ Singleton {
         "org.kde.dolphin",
         "code",
         "md.obsidian.Obsidian",
-        "systemsettings"
+        "nwg-look",
+        "network.cycles.wdisplays"
     ]
 
     // Busca la entrada .desktop que corresponde al app_id de una ventana
