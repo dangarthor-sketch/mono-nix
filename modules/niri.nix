@@ -40,8 +40,7 @@
     bluez               # bluetoothctl ("Más ajustes" del panel)
     kdePackages.dolphin               # archivos (Mod+E)
     kdePackages.systemsettings        # botón "Ajustes" del lanzador
-    nwg-look            # temas GTK, iconos, cursor y fuentes (dock)
-    wdisplays           # pantallas: posición, escala, resolución (dock)
+    (pkgs.callPackage ../pkgs/niri-settings.nix { })  # "Ajustes de niri" (dock)
     kdePackages.polkit-kde-agent-1    # ventana de contraseña de polkit
     kdePackages.breeze kdePackages.breeze-icons  # cursores e iconos
 

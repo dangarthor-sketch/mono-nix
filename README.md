@@ -25,6 +25,7 @@ modules/boot-theme.nix       GRUB con tema Mono Nix y fondo/fuente de SDDM
 hosts/escritorio/            configuración del equipo + hardware-configuration.nix (marcador)
 home/                        home-manager: shell, niri, KDE
 dotfiles/                    Quickshell, tema, colores, fondos, Konsole, kitty, btop…
+pkgs/                        paquetes propios (niri-settings)
 scripts/                     generadores del fondo y del tema
 ```
 
@@ -140,6 +141,69 @@ Qué pasa con lo que ya tenías:
 > El `hardware-configuration.nix` es específico de cada máquina (discos, módulos): genera siempre el tuyo. Mientras quede el marcador del repo, la compilación se para con un aviso.
 > Los flakes solo ven archivos añadidos a git: haz `git add` de lo nuevo antes de reconstruir.
 > El aviso `warning: Git tree ... is dirty` solo significa que hay cambios sin commit (tu usuario y tu hardware): no impide nada. El commit del paso anterior lo quita. **No hagas `git push`** de ese commit: tu `hardware-configuration.nix` es solo de tu equipo.
+
+## Programas incluidos
+
+Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/niri.nix` y `home/`).
+
+**Escritorio (sesión niri)**
+
+| Programa | Para qué |
+|----------|----------|
+| niri | compositor Wayland de columnas desplazables (sesión por defecto) |
+| Quickshell | barra, dock, lanzador y panel rápido (wifi, bluetooth, volumen…) |
+| niri-settings | **Ajustes de niri** (dock): aspecto, comportamiento, ratón, touchpad, teclado y atajos |
+| Ajustes del sistema de KDE | botón "Ajustes" del lanzador (tema, fuentes, impresoras…) |
+| fuzzel | lanzador de apps alternativo |
+| mako | notificaciones |
+| swaybg · swayidle | fondo de pantalla · apagar la pantalla a los 15 min |
+| xwayland-satellite | apps X11 dentro de niri |
+| pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
+| polkit-kde-agent | ventana de contraseña de administrador |
+| KDE Plasma 6 | sesión de respaldo en SDDM |
+
+**Aplicaciones**
+
+| Programa | Para qué |
+|----------|----------|
+| kitty | terminal (predeterminada) |
+| Brave · Firefox | navegadores |
+| Dolphin · Ark · Filelight | archivos · comprimidos · ver qué ocupa espacio |
+| Kate · vim · neovim · VS Code | editores (vim es el predeterminado) |
+| Obsidian | notas |
+| LibreOffice | ofimática |
+| VLC · mpv · Spotify | vídeo y música |
+| Vesktop | Discord |
+| KCalc · KDE Partition Manager | calculadora · particiones |
+| KDE Connect | conectar el móvil |
+| Flatpak | por si algo no está en nixpkgs |
+
+**Terminal**
+
+| Programa | Para qué |
+|----------|----------|
+| fetch · fastfetch | info del sistema (fetch sale al abrir la terminal) |
+| btop · htop | monitor del sistema (btop con tema Mono Nix) |
+| git · lazygit · gh | control de versiones · interfaz TUI · CLI de GitHub |
+| ripgrep · fd · fzf | buscar texto · buscar archivos · buscador interactivo |
+| bat · eza · tree | `cat` con colores · `ls` mejorado · árbol de carpetas |
+| zoxide | `z carpeta` para saltar a directorios |
+| tldr | ejemplos rápidos de comandos |
+| ncdu | uso de disco |
+| wget · curl | descargas |
+| zip · unzip · p7zip | comprimir y descomprimir |
+| wl-clipboard | `wl-copy` / `wl-paste` |
+| cava · cmatrix · peaclock | visualizador de audio · efecto Matrix · reloj |
+
+**Hardware y desarrollo**
+
+| Programa | Para qué |
+|----------|----------|
+| alsa-utils · pciutils · usbutils · lshw | sonido · `lspci` · `lsusb` · inventario de hardware |
+| powertop | consumo de energía |
+| gcc · make | compilar C/C++ |
+| Python 3 (numpy, matplotlib) | scripts y gráficas |
+| Claude Code | asistente de programación en la terminal |
 
 ## Atajos principales (niri)
 - `Super` (toque) / `Super+Espacio`: lanzador · `Super+Enter`: terminal (kitty) · `Super+E`: archivos · `Super+B`: navegador · `Super+Q`: cerrar ventana

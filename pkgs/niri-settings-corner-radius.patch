@@ -1,0 +1,15 @@
+diff --git a/ui/settings_window.py b/ui/settings_window.py
+index aff7b40..51eba97 100644
+--- a/ui/settings_window.py
++++ b/ui/settings_window.py
+@@ -480,6 +480,10 @@ class SettingsWindow(QMainWindow):
+                 self.appearance_tab.csd_checkbox.setChecked(
+                     '// prefer-no-csd' in content
+                 )
++                # Mono Nix: leer también el redondeo de ventanas (antes se perdía)
++                value = re.search(r'window-rule\s*\{\s*geometry-corner-radius\s+(\d+)', content)
++                if value:
++                    self.appearance_tab.corner_rounding_spinbox.setValue(int(value.group(1)))
+                 value = re.search(r'zoom\s+([0-9]*\.?[0-9]+)', content)
+                 if value:
+                     self.appearance_tab.overview_spinbox.setValue(float(value.group(1)))
