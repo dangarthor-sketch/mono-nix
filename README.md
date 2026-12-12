@@ -6,6 +6,17 @@ Pensada para un **PC de escritorio con teclado normal**: F1–F12 funcionan como
 
 El flake lo declara todo (GRUB con tema, SDDM, niri, Quickshell, Plasma, sonido PipeWire, NetworkManager, Bluetooth, fuentes, aplicaciones), así que **se instala desde cero sin escritorio ni gestor de ventanas**: solo necesitas una consola.
 
+## ¿Qué opción es la mía?
+
+| Tu situación | Sigue |
+|---|---|
+| Equipo vacío (o vas a borrar el disco) y arrancas la **ISO mínima** de NixOS | [Opción A](#opción-a--instalación-nueva-desde-la-iso-mínima-sin-escritorio) |
+| Ya tienes **NixOS sin entorno gráfico**: instalado desde la ISO mínima, o con el instalador gráfico eligiendo *No desktop* | [Opción B](#opción-b--sobre-un-nixos-ya-instalado-sin-entorno-gráfico) |
+| Ya tienes **NixOS con un escritorio** (GNOME, KDE, Xfce…), por ejemplo instalado con el instalador gráfico | [Opción C](#opción-c--sobre-un-nixos-ya-instalado-con-entorno-gráfico) |
+| Ya tienes Mono Nix y quieres actualizarlo o deshacer un cambio | [Mantenimiento](#mantenimiento) |
+
+En B y C el flake **sustituye por completo** tu `/etc/nixos/configuration.nix` (no lo importa): lo que no esté declarado en este repo desaparece al reconstruir. Lee los avisos de cada opción antes de empezar.
+
 ```
 flake.nix                    entradas (nixpkgs fijado, home-manager, plasma-manager, fetch), usuario y hosts
 modules/common.nix           paquetes, idioma, sonido, usuario, Nix, fuentes…
@@ -20,7 +31,7 @@ scripts/                     generadores del fondo y del tema
 Requisitos: PC x86_64 con **UEFI**. Idioma, zona horaria y teclado vienen en español (`es_ES`, `Europe/Madrid`, `es`/`cat`): cámbialos en `modules/common.nix` si quieres otros.
 
 ## Antes de nada: elige tu usuario
-En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúsculas, sin espacios). Ese usuario se crea solo.
+En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúsculas, sin espacios). Ese usuario se crea solo. En las opciones B y C tiene que ser **el mismo que ya usas**.
 
 ---
 
@@ -78,6 +89,50 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    sudo env NIX_CONFIG="experimental-features = nix-command flakes" nixos-rebuild switch --flake .#escritorio
    ```
 5. `reboot` y entra desde SDDM.
+
+### Antes de reconstruir (opciones B y C): revisa esto
+
+Tu sistema ya tiene un `/etc/nixos/configuration.nix` que este flake va a sustituir. Comprueba lo siguiente para no perder nada importante:
+
+- **Mismo usuario.** En `flake.nix`, `user` tiene que ser **exactamente** tu usuario actual. Si pones otro, NixOS borra el antiguo (estaba declarado en tu configuración) y crea uno nuevo sin contraseña; y el instalador gráfico no pone contraseña a root, así que te quedarías sin poder entrar. Con el mismo nombre conservas tu contraseña y tu carpeta personal.
+- **`system.stateVersion`.** En `hosts/escritorio/configuration.nix` pon el mismo valor que tiene tu `/etc/nixos/configuration.nix` (la versión con la que instalaste), no el del repo.
+- **Partición EFI.** Mira dónde está montada con `findmnt /boot /boot/efi`. El repo usa `/boot`; si la tuya está en `/boot/efi`, añade en `hosts/escritorio/configuration.nix`:
+  ```nix
+  boot.loader.efi.efiSysMountPoint = "/boot/efi";
+  ```
+- **Cifrado (LUKS).** Si cifraste el disco al instalar, copia a `hosts/escritorio/configuration.nix` las líneas `boot.initrd.luks…` (y las de `boot.initrd.secrets` / keyfile si las hay) de tu `/etc/nixos/configuration.nix`: algunas no están en el `hardware-configuration.nix` y sin ellas el sistema no arranca.
+- **Hardware.** En vez de generarlo, también puedes copiar el que ya tienes: `cp /etc/nixos/hardware-configuration.nix hosts/escritorio/` (y `git add -A`).
+
+Si cambias de cargador de arranque (el instalador suele poner systemd-boot y el repo usa GRUB), usa `nixos-rebuild boot` en vez de `switch` y reinicia. Si algo sale mal, en el menú de arranque elige la generación anterior: es tu sistema tal como estaba.
+
+## Opción C — Sobre un NixOS ya instalado con entorno gráfico
+
+Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstruir, **tu escritorio actual se sustituye por Mono Nix**: el gestor de inicio de sesión pasa a ser SDDM, con niri por defecto y Plasma 6 de respaldo.
+
+1. Abre una terminal en tu escritorio. Las redes wifi que ya tengas guardadas se mantienen, porque NetworkManager sigue activo.
+2. Descarga el repo:
+   ```sh
+   nix-shell -p git
+   git clone https://github.com/dangarthor-sketch/mono-nix ~/mono-nix && cd ~/mono-nix
+   ```
+3. Pon tu usuario actual en `flake.nix` y prepara el hardware. Revisa la lista de [antes de reconstruir](#antes-de-reconstruir-opciones-b-y-c-revisa-esto):
+   ```sh
+   nano flake.nix           # user = "tu_usuario";
+   cp /etc/nixos/hardware-configuration.nix hosts/escritorio/
+   git add -A
+   ```
+4. Reconstruye con **`boot`**, no con `switch`. Con `switch` se cambiaría el gestor de inicio de sesión en caliente y te cerraría la sesión a mitad:
+   ```sh
+   sudo env NIX_CONFIG="experimental-features = nix-command flakes" nixos-rebuild boot --flake .#escritorio
+   reboot
+   ```
+5. Entra desde SDDM con la sesión **niri**.
+
+Qué pasa con lo que ya tenías:
+- **GNOME, Xfce u otro escritorio que no sea KDE:** desaparecen, igual que sus aplicaciones. Su configuración en `~/.config` se queda ahí y no molesta. Se puede mantener GNOME añadiéndolo al flake, pero junto con Plasma suele dar conflictos.
+- **KDE Plasma:** se mantiene como sesión de respaldo, pero plasma-manager le aplica el tema Mono Nix y reescribe tu personalización.
+- **Archivos de configuración que ya existían** (`~/.bashrc`, kitty…): home-manager los renombra a `*.hm-backup` en vez de fallar.
+- **Espacio en disco:** la generación antigua, con tu escritorio de antes, se queda en el disco y te sirve para volver atrás. Cuando veas que todo funciona, libera el espacio con `sudo nix-collect-garbage -d`.
 
 > El `hardware-configuration.nix` es específico de cada máquina (discos, módulos): genera siempre el tuyo. Mientras quede el marcador del repo, la compilación se para con un aviso.
 > Los flakes solo ven archivos añadidos a git: haz `git add` de lo nuevo antes de reconstruir.
