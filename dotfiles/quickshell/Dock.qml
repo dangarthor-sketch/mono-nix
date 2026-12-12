@@ -129,22 +129,6 @@ PanelWindow {
                 }
             }
 
-            // Ajustes (abre el lanzador en la página de ajustes)
-            DockButton {
-                hint: "Ajustes"
-                onClicked: {
-                    if (Ui.launcherOpen && Ui.launcherPage === "settings") Ui.launcherOpen = false;
-                    else Ui.openSettings();
-                }
-                Text {
-                    anchors.centerIn: parent
-                    text: "\u{F0493}"
-                    color: Ui.launcherOpen && Ui.launcherPage === "settings" ? Theme.nix : Theme.fg
-                    font.family: Theme.font
-                    font.pixelSize: 24
-                }
-            }
-
             Rectangle {
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Theme.dockSize - 22
@@ -196,6 +180,30 @@ PanelWindow {
                         color: btn.focused ? Theme.nix : Theme.dim
                         Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Theme.dockSize - 22
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                color: Theme.line
+            }
+
+            // Ajustes (abre el lanzador en la página de ajustes)
+            DockButton {
+                hint: "Ajustes"
+                onClicked: {
+                    if (Ui.launcherOpen && Ui.launcherPage === "settings") Ui.launcherOpen = false;
+                    else Ui.openSettings();
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: "\u{F0493}"
+                    color: Ui.launcherOpen && Ui.launcherPage === "settings" ? Theme.nix : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 24
                 }
             }
         }
