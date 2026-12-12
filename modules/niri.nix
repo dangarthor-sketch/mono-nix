@@ -1,4 +1,4 @@
-# Sesión niri + Quickshell (Mono Nix). Plasma sigue disponible en SDDM como respaldo.
+# Sesión niri + Quickshell (Mono Nix). Plasma también está en SDDM (pensado para PC; niri, para portátil).
 { pkgs, lib, ... }:
 {
   programs.niri = {
@@ -6,7 +6,7 @@
     useNautilus = false;    # selector de archivos GTK; no hace falta instalar Nautilus
   };
 
-  # niri por defecto en SDDM (Plasma sigue en la lista como respaldo)
+  # niri por defecto en SDDM (Plasma también está en la lista; el usuario elige)
   services.displayManager.defaultSession = lib.mkForce "niri";
 
   # Servicios que usan la barra y la sesión niri. Plasma ya los activa, pero se
