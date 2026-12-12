@@ -172,10 +172,10 @@ PanelWindow {
     function nodeName(n) {
         if (!n) return "";
         const id = n.name || "";
-        if (id.indexOf("max98927") >= 0 || id.indexOf("max98357") >= 0 || id.indexOf("rt1015") >= 0) return "Altavoces";
-        if (id.indexOf("da7219") >= 0) return "Auriculares / micrófono (jack)";
+        if (id.indexOf("max98927") >= 0 || id.indexOf("max98357") >= 0 || id.indexOf("rt1015") >= 0) return Tr.t("Altavoces");
+        if (id.indexOf("da7219") >= 0) return Tr.t("Auriculares / micrófono (jack)");
         if (id.indexOf("hdaudio") >= 0 || id.indexOf("hdmi") >= 0) return "HDMI / DisplayPort";
-        if (id.indexOf("dmic") >= 0) return "Micrófono interno";
+        if (id.indexOf("dmic") >= 0) return Tr.t("Micrófono interno");
         if (id.indexOf("bluez") >= 0) return n.description || n.nickname || id;
         return n.description || n.nickname || id;
     }
@@ -220,9 +220,9 @@ PanelWindow {
                 readonly property var sink: Pipewire.defaultAudioSink
                 readonly property var source: Pipewire.defaultAudioSource
 
-                Title { text: "Sonido"; showToggle: false }
+                Title { text: Tr.t("Sonido"); showToggle: false }
 
-                Label { text: "Salida"; color: Theme.dim; font.pixelSize: Theme.fontSize }
+                Label { text: Tr.t("Salida"); color: Theme.dim; font.pixelSize: Theme.fontSize }
                 Slider {
                     readonly property var a: parent.sink && parent.sink.audio ? parent.sink.audio : null
                     value: a ? a.volume : 0
@@ -240,7 +240,7 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                Label { text: "Micrófono"; color: Theme.dim; font.pixelSize: Theme.fontSize; visible: parent.source !== null }
+                Label { text: Tr.t("Micrófono"); color: Theme.dim; font.pixelSize: Theme.fontSize; visible: parent.source !== null }
                 Slider {
                     visible: parent.source !== null
                     readonly property var a: parent.source && parent.source.audio ? parent.source.audio : null
@@ -253,7 +253,7 @@ PanelWindow {
 
                 // Elegir salida
                 Sep {}
-                Label { text: "Dispositivo de salida"; color: Theme.dim; font.pixelSize: Theme.fontSize }
+                Label { text: Tr.t("Dispositivo de salida"); color: Theme.dim; font.pixelSize: Theme.fontSize }
                 Repeater {
                     model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
                     delegate: ListRow {
@@ -264,7 +264,7 @@ PanelWindow {
                         onClicked: Pipewire.preferredDefaultAudioSink = modelData
                     }
                 }
-                Button { text: "Mezclador avanzado (pavucontrol)"; onClicked: panel.settings(["pavucontrol"]) }
+                Button { text: Tr.t("Mezclador avanzado (pavucontrol)"); onClicked: panel.settings(["pavucontrol"]) }
             }
 
             // ════════ Wifi ════════
@@ -295,7 +295,7 @@ PanelWindow {
 
                 Label {
                     visible: !Networking.wifiEnabled || !wifi.dev
-                    text: !wifi.dev ? "No hay adaptador wifi" : "Wi-Fi desactivado"
+                    text: !wifi.dev ? Tr.t("No hay adaptador wifi") : Tr.t("Wi-Fi desactivado")
                     color: Theme.dim
                 }
 
@@ -323,7 +323,7 @@ PanelWindow {
                                     icon: s > 0.75 ? "󰤨" : s > 0.5 ? "󰤥" : s > 0.25 ? "󰤢" : "󰤟"
                                     text: net.name
                                     sub: net.stateChanging ? "…"
-                                       : net.connected ? "Conectado"
+                                       : net.connected ? Tr.t("Conectado")
                                        : (parent.secured ? "󰌾" : "")
                                     active: net.connected
                                     onClicked: {
@@ -356,7 +356,7 @@ PanelWindow {
                                         Keys.onEscapePressed: panel.pskFor = null
                                         Text {
                                             visible: parent.text === ""
-                                            text: "Contraseña (Intro para conectar)"
+                                            text: Tr.t("Contraseña (Intro para conectar)")
                                             color: Theme.faint
                                             font: parent.font
                                             anchors.verticalCenter: parent.verticalCenter
@@ -369,7 +369,7 @@ PanelWindow {
                 }
                 Sep {}
                 Button {
-                    text: "Más ajustes de red"
+                    text: Tr.t("Más ajustes de red")
                     onClicked: panel.settings(["kitty", "-e", "nmtui"])
                 }
             }
@@ -396,7 +396,7 @@ PanelWindow {
 
                 Label {
                     visible: !bt.on
-                    text: bt.adapter ? "Bluetooth desactivado" : "No hay adaptador bluetooth"
+                    text: bt.adapter ? Tr.t("Bluetooth desactivado") : Tr.t("No hay adaptador bluetooth")
                     color: Theme.dim
                 }
 
@@ -412,7 +412,7 @@ PanelWindow {
                         spacing: 2
                         Label {
                             visible: bt.devs.length === 0
-                            text: "Sin dispositivos. Pulsa «Buscar»."
+                            text: Tr.t("Sin dispositivos. Pulsa «Buscar».")
                             color: Theme.dim
                         }
                         Repeater {
@@ -427,8 +427,8 @@ PanelWindow {
                                 text: d.name || d.address
                                 active: d.connected
                                 sub: d.pairing || d.state === BluetoothDeviceState.Connecting ? "…"
-                                   : d.connected ? (d.batteryAvailable ? Math.round(d.battery * 100) + "%" : "Conectado")
-                                   : d.paired ? "" : "Nuevo"
+                                   : d.connected ? (d.batteryAvailable ? Math.round(d.battery * 100) + "%" : Tr.t("Conectado"))
+                                   : d.paired ? "" : Tr.t("Nuevo")
                                 onClicked: {
                                     if (d.connected) d.disconnect();
                                     else if (d.paired) d.connect();
@@ -444,10 +444,10 @@ PanelWindow {
                     spacing: 6
                     Button {
                         visible: bt.on
-                        text: bt.adapter && bt.adapter.discovering ? "Buscando…" : "Buscar"
+                        text: bt.adapter && bt.adapter.discovering ? Tr.t("Buscando…") : Tr.t("Buscar")
                         onClicked: if (bt.adapter) bt.adapter.discovering = !bt.adapter.discovering
                     }
-                    Button { text: "Más ajustes"; onClicked: panel.settings(["kitty", "-e", "bluetoothctl"]) }
+                    Button { text: Tr.t("Más ajustes"); onClicked: panel.settings(["kitty", "-e", "bluetoothctl"]) }
                 }
             }
         }

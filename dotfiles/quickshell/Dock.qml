@@ -118,7 +118,7 @@ PanelWindow {
 
             // Botón del lanzador
             DockButton {
-                hint: "Aplicaciones"
+                hint: Tr.t("Aplicaciones")
                 onClicked: Ui.launcherOpen = !Ui.launcherOpen
                 Text {
                     anchors.centerIn: parent
@@ -193,7 +193,7 @@ PanelWindow {
 
             // Ajustes (abre el lanzador en la página de ajustes)
             DockButton {
-                hint: "Ajustes"
+                hint: Tr.t("Ajustes")
                 onClicked: {
                     if (Ui.launcherOpen && Ui.launcherPage === "settings") Ui.launcherOpen = false;
                     else Ui.openSettings();

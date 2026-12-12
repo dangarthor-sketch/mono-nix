@@ -16,14 +16,14 @@ let
 in
 {
   # ── Quickshell ───────────────────────────────────────────
-  # Enlace directo al repo (no al store) para que Quickshell recargue en vivo
-  # al editar dotfiles/quickshell, sin tener que reconstruir.
-  xdg.configFile."quickshell".source =
-    config.lib.file.mkOutOfStoreSymlink "/home/${user}/nixos-config/dotfiles/quickshell";
+  # Copia en el store: funciona esté donde esté el repo (~/mono-nix, /etc/nixos…).
+  # Para editar en vivo sin reconstruir, cámbialo por un enlace a tu copia:
+  #   config.lib.file.mkOutOfStoreSymlink "/home/${user}/mono-nix/dotfiles/quickshell";
+  xdg.configFile."quickshell".source = ../dotfiles/quickshell;
 
   # ── niri ─────────────────────────────────────────────────
   xdg.configFile."niri/config.kdl".text = ''
-    // Mono Nix · niri. Generado desde ~/nixos-config/home/niri.nix
+    // Mono Nix · niri. Generado desde home/niri.nix (repo mono-nix)
     // Atajos: Super+Shift+/ muestra la chuleta.
 
     input {

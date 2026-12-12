@@ -54,6 +54,8 @@ Singleton {
             // Otros (los leen los scripts mono-wallpaper y mono-idle)
             property string wallpaper: ""
             property int idleMinutes: 15
+            // Idioma de la interfaz: "auto", "es" o "en" (ver Tr.qml)
+            property string uiLang: "auto"
         }
     }
 
@@ -68,6 +70,11 @@ Singleton {
         file.writeAdapter();
         txt(stateDir + "/wallpaper", path);
         Quickshell.execDetached(["mono-wallpaper"]);
+    }
+
+    function setLang(l) {
+        s.uiLang = l;
+        file.writeAdapter();
     }
 
     function setIdle(min) {
@@ -176,7 +183,7 @@ Singleton {
         id: writer
         stdout: StdioCollector {
             onStreamFinished: root.lastError = text.indexOf("OK") >= 0 ? ""
-                : "No se aplicó (niri no acepta el cambio): " + text.replace(/\x1b\[[0-9;]*m/g, "").trim()
+                : Tr.t("No se aplicó (niri no acepta el cambio): %1").arg(text.replace(/\x1b\[[0-9;]*m/g, "").trim())
         }
     }
 }

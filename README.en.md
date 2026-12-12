@@ -2,16 +2,16 @@
 
 [Español](README.md) · **English**
 
-![Mono Nix desktop](screenshots/desktop.png)
+![Mono Nix desktop](screenshots/en/desktop.png)
 
 <table>
 <tr>
-<td><img src="screenshots/launcher.png" alt="App launcher"><br><sub>App launcher</sub></td>
-<td><img src="screenshots/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
+<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>App launcher</sub></td>
+<td><img src="screenshots/en/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/panel.png" alt="Bar sound menu"><br><sub>Bar menus (sound, Wi-Fi, Bluetooth)</sub></td>
-<td><img src="screenshots/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
+<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar menus (sound, Wi-Fi, Bluetooth)</sub></td>
+<td><img src="screenshots/en/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
 </tr>
 </table>
 
@@ -21,7 +21,9 @@ Made for a **desktop PC with a regular keyboard**: F1–F12 work as usual and a 
 
 The flake declares everything (themed GRUB, SDDM, niri, Quickshell, Plasma, PipeWire audio, NetworkManager, Bluetooth, fonts, applications), so **it installs from scratch without any desktop or window manager**: all you need is a console.
 
-> **Language:** the interface (launcher, settings panel, menus) and the system defaults are in **Spanish**. See [Language, time zone and keyboard](#language-time-zone-and-keyboard) to switch the system locale and keyboard to yours.
+> **Language:** the interface (bar, dock, launcher, Settings panel) follows the system language: Spanish if it's Spanish, English otherwise. You can also pick it in **Settings → System → Interface language**. The system defaults (locale, time zone, keyboard) are Spanish: see [Language, time zone and keyboard](#language-time-zone-and-keyboard).
+
+📖 **Full documentation in the [wiki](https://github.com/dangarthor-sketch/mono-nix/wiki/Home-(English)).**
 
 ## Which option is mine?
 
@@ -57,7 +59,7 @@ They default to Spanish (`es_ES`, `Europe/Madrid`, keyboard `es`/`cat`). To chan
 - **Console and X11 keyboard:** in `modules/common.nix`, edit `console.keyMap` and `services.xserver.xkb` (e.g. `us`).
 - **niri keyboard:** in `home/niri.nix`, edit the `xkb` layout inside `input { keyboard { … } }`. You can also change it later from **Settings → Mouse & keyboard** (*Ratón y teclado*).
 
-The Quickshell interface texts stay in Spanish; they live in `dotfiles/quickshell/*.qml` if you want to translate them.
+The Quickshell interface switches to English by itself when the system locale isn't Spanish. Translations live in `dotfiles/quickshell/Tr.qml`.
 
 ---
 

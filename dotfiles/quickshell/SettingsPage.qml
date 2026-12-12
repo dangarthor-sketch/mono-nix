@@ -18,12 +18,12 @@ Item {
     readonly property var sections: [
         { key: "wifi",    name: "Wi-Fi",            icon: "󰖩" },
         { key: "bt",      name: "Bluetooth",        icon: "󰂯" },
-        { key: "sound",   name: "Sonido",           icon: "󰕾" },
-        { key: "display", name: "Pantalla",         icon: "󰍹" },
-        { key: "look",    name: "Apariencia",       icon: "󰏘" },
-        { key: "input",   name: "Ratón y teclado",  icon: "󰌌" },
-        { key: "power",   name: "Energía",          icon: "󰂄" },
-        { key: "about",   name: "Sistema",          icon: "󱄅" }
+        { key: "sound",   name: Tr.t("Sonido"),icon: "󰕾" },
+        { key: "display", name: Tr.t("Pantalla"),icon: "󰍹" },
+        { key: "look",    name: Tr.t("Apariencia"),icon: "󰏘" },
+        { key: "input",   name: Tr.t("Ratón y teclado"),icon: "󰌌" },
+        { key: "power",   name: Tr.t("Energía"),icon: "󰂄" },
+        { key: "about",   name: Tr.t("Sistema"),icon: "󱄅" }
     ]
 
     readonly property bool active: visible
@@ -327,7 +327,7 @@ Item {
 
                     Toggle {
                         text: "Wi-Fi"
-                        sub: !wifi.dev ? "No hay adaptador wifi" : Networking.wifiEnabled ? "Elige una red para conectarte" : "Desactivado"
+                        sub: !wifi.dev ? Tr.t("No hay adaptador wifi") : Networking.wifiEnabled ? Tr.t("Elige una red para conectarte") : Tr.t("Desactivado")
                         checked: Networking.wifiEnabled
                         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
                     }
@@ -347,9 +347,9 @@ Item {
                                 icon: sig > 0.75 ? "󰤨" : sig > 0.5 ? "󰤥" : sig > 0.25 ? "󰤢" : "󰤟"
                                 text: netItem.net.name
                                 sub: netItem.net.stateChanging ? "…"
-                                   : netItem.net.connected ? "Conectado"
-                                   : netItem.net.known ? "Guardada"
-                                   : (netItem.secured ? "󰌾" : "Abierta")
+                                   : netItem.net.connected ? Tr.t("Conectado")
+                                   : netItem.net.known ? Tr.t("Guardada")
+                                   : (netItem.secured ? "󰌾" : Tr.t("Abierta"))
                                 active: netItem.net.connected
                                 onClicked: {
                                     const n = netItem.net;
@@ -377,7 +377,7 @@ Item {
                                     Keys.onEscapePressed: wifi.pskFor = null
                                     Text {
                                         visible: parent.text === ""
-                                        text: "Contraseña (Intro para conectar)"
+                                        text: Tr.t("Contraseña (Intro para conectar)")
                                         color: Theme.faint
                                         font: parent.font
                                         anchors.verticalCenter: parent.verticalCenter
@@ -388,7 +388,7 @@ Item {
                     }
                     Hint {
                         visible: Networking.wifiEnabled && wifi.dev !== null && wifi.nets.length === 0
-                        text: "Buscando redes…"
+                        text: Tr.t("Buscando redes…")
                     }
                 }
 
@@ -416,7 +416,7 @@ Item {
 
                     Toggle {
                         text: "Bluetooth"
-                        sub: !bt.adapter ? "No hay adaptador bluetooth" : bt.on ? "Pulsa un dispositivo para conectarlo o emparejarlo" : "Desactivado"
+                        sub: !bt.adapter ? Tr.t("No hay adaptador bluetooth") : bt.on ? Tr.t("Pulsa un dispositivo para conectarlo o emparejarlo") : Tr.t("Desactivado")
                         checked: bt.on
                         onToggled: if (bt.adapter) bt.adapter.enabled = !bt.adapter.enabled
                     }
@@ -433,8 +433,8 @@ Item {
                             text: d.name || d.address
                             active: d.connected
                             sub: d.pairing || d.state === BluetoothDeviceState.Connecting ? "…"
-                               : d.connected ? (d.batteryAvailable ? "󰥉 " + Math.round(d.battery * 100) + "%" : "Conectado")
-                               : d.paired ? "Emparejado" : "Nuevo"
+                               : d.connected ? (d.batteryAvailable ? "󰥉 " + Math.round(d.battery * 100) + "%" : Tr.t("Conectado"))
+                               : d.paired ? Tr.t("Emparejado") : Tr.t("Nuevo")
                             onClicked: {
                                 if (d.connected) d.disconnect();
                                 else if (d.paired) d.connect();
@@ -442,7 +442,7 @@ Item {
                             }
                         }
                     }
-                    Hint { visible: bt.on && bt.devs.length === 0; text: "Buscando dispositivos…" }
+                    Hint { visible: bt.on && bt.devs.length === 0; text: Tr.t("Buscando dispositivos…") }
                 }
 
                 // ════════ Sonido ════════
@@ -457,18 +457,18 @@ Item {
                     function nodeName(n) {
                         if (!n) return "";
                         const id = n.name || "";
-                        if (id.indexOf("max98927") >= 0 || id.indexOf("max98357") >= 0 || id.indexOf("rt1015") >= 0) return "Altavoces";
-                        if (id.indexOf("da7219") >= 0) return "Auriculares / micrófono (jack)";
+                        if (id.indexOf("max98927") >= 0 || id.indexOf("max98357") >= 0 || id.indexOf("rt1015") >= 0) return Tr.t("Altavoces");
+                        if (id.indexOf("da7219") >= 0) return Tr.t("Auriculares / micrófono (jack)");
                         if (id.indexOf("hdaudio") >= 0 || id.indexOf("hdmi") >= 0) return "HDMI / DisplayPort";
-                        if (id.indexOf("dmic") >= 0) return "Micrófono interno";
+                        if (id.indexOf("dmic") >= 0) return Tr.t("Micrófono interno");
                         return n.description || n.nickname || id;
                     }
 
                     Slider {
-                        text: "Volumen"
+                        text: Tr.t("Volumen")
                         readonly property var a: snd.sink && snd.sink.audio ? snd.sink.audio : null
                         value: a ? a.volume : 0
-                        shown: a && a.muted ? "Silenciado" : Math.round(value * 100) + " %"
+                        shown: a && a.muted ? Tr.t("Silenciado") : Math.round(value * 100) + " %"
                         icon: muted ? "󰝟" : value > 0.5 ? "󰕾" : value > 0 ? "󰖀" : "󰕿"
                         muted: !a || a.muted
                         onMoved: v => { if (a) { a.volume = v; if (a.muted && v > 0) a.muted = false; } }
@@ -476,17 +476,17 @@ Item {
                     }
                     Slider {
                         visible: snd.source !== null
-                        text: "Micrófono"
+                        text: Tr.t("Micrófono")
                         readonly property var a: snd.source && snd.source.audio ? snd.source.audio : null
                         value: a ? a.volume : 0
-                        shown: a && a.muted ? "Silenciado" : Math.round(value * 100) + " %"
+                        shown: a && a.muted ? Tr.t("Silenciado") : Math.round(value * 100) + " %"
                         icon: muted ? "󰍭" : "󰍬"
                         muted: !a || a.muted
                         onMoved: v => { if (a) { a.volume = v; if (a.muted && v > 0) a.muted = false; } }
                         onIconClicked: if (a) a.muted = !a.muted
                     }
 
-                    Heading { text: "Salida" }
+                    Heading { text: Tr.t("Salida") }
                     Repeater {
                         model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
                         delegate: ListRow {
@@ -497,7 +497,7 @@ Item {
                             onClicked: Pipewire.preferredDefaultAudioSink = modelData
                         }
                     }
-                    Heading { text: "Entrada" }
+                    Heading { text: Tr.t("Entrada") }
                     Repeater {
                         model: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio)
                         delegate: ListRow {
@@ -553,7 +553,7 @@ Item {
 
                     Slider {
                         visible: disp.bright >= 0
-                        text: "Brillo"
+                        text: Tr.t("Brillo")
                         icon: "󰃠"
                         value: disp.bright
                         shown: Math.round(value * 100) + " %"
@@ -575,10 +575,10 @@ Item {
                             }
                             Hint {
                                 text: outItem.mode
-                                    ? outItem.mode.width + "×" + outItem.mode.height + " a " + Math.round(outItem.mode.refresh_rate / 1000) + " Hz"
+                                    ? Tr.t("%1×%2 a %3 Hz").arg(outItem.mode.width).arg(outItem.mode.height).arg(Math.round(outItem.mode.refresh_rate / 1000))
                                     : ""
                             }
-                            Label { text: "Tamaño de textos y ventanas" }
+                            Label { text: Tr.t("Tamaño de textos y ventanas") }
                             Choice {
                                 options: [
                                     { label: "100 %", value: 1 }, { label: "125 %", value: 1.25 },
@@ -598,12 +598,12 @@ Item {
                     }
                     Timer { id: outRefresh; interval: 800; onTriggered: outGet.running = true }
 
-                    Heading { text: "Apagar la pantalla si no se usa" }
+                    Heading { text: Tr.t("Apagar la pantalla si no se usa") }
                     Choice {
                         options: [
                             { label: "5 min", value: 5 }, { label: "10 min", value: 10 },
                             { label: "15 min", value: 15 }, { label: "30 min", value: 30 },
-                            { label: "Nunca", value: 0 }
+                            { label: Tr.t("Nunca"), value: 0 }
                         ]
                         current: Settings.s.idleMinutes
                         onPicked: v => Settings.setIdle(v)
@@ -622,11 +622,11 @@ Item {
                     readonly property bool wantWalls: visible && page.active
                     onWantWallsChanged: if (wantWalls) wallGet.running = true
 
-                    // Fondos del repo (dotfiles/wallpapers) y de ~/Imágenes/Fondos
+                    // Fondos del repo (la carpeta del fondo por defecto) y de ~/Imágenes/Fondos
                     Process {
                         id: wallGet
                         command: ["sh", "-c", `
-                            repo=$(dirname "$(readlink -f "$HOME/.config/quickshell")")/wallpapers
+                            repo=$(dirname "$(cat "$HOME/.config/mono-nix/default-wallpaper")")
                             mkdir -p "$HOME/Imágenes/Fondos"
                             find "$repo" "$HOME/Imágenes/Fondos" -maxdepth 1 -type f \\
                                 \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) \\
@@ -636,7 +636,7 @@ Item {
                         }
                     }
 
-                    Heading { text: "Fondo de pantalla" }
+                    Heading { text: Tr.t("Fondo de pantalla") }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 8
@@ -674,38 +674,38 @@ Item {
                             }
                         }
                     }
-                    Hint { text: "Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos." }
+                    Hint { text: Tr.t("Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos.") }
 
-                    Heading { text: "Ventanas" }
+                    Heading { text: Tr.t("Ventanas") }
                     Slider {
-                        text: "Separación entre ventanas"
+                        text: Tr.t("Separación entre ventanas")
                         from: 0; to: 40
                         value: Settings.s.gaps
                         shown: Math.round(value) + " px"
                         onMoved: v => { Settings.s.gaps = Math.round(v); Settings.changed(); }
                     }
                     Slider {
-                        text: "Esquinas redondeadas"
+                        text: Tr.t("Esquinas redondeadas")
                         from: 0; to: 24
                         value: Settings.s.radius
                         shown: Math.round(value) + " px"
                         onMoved: v => { Settings.s.radius = Math.round(v); Settings.changed(); }
                     }
                     Slider {
-                        text: "Transparencia de las ventanas sin foco"
+                        text: Tr.t("Transparencia de las ventanas sin foco")
                         from: 0; to: 0.5
                         value: 1 - Settings.s.inactiveOpacity
                         shown: Math.round(value * 100) + " %"
                         onMoved: v => { Settings.s.inactiveOpacity = Math.round((1 - v) * 100) / 100; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Sombras"
+                        text: Tr.t("Sombras")
                         checked: Settings.s.shadows
                         onToggled: { Settings.s.shadows = !Settings.s.shadows; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Animaciones"
-                        sub: "Desactívalas si el equipo va lento"
+                        text: Tr.t("Animaciones")
+                        sub: Tr.t("Desactívalas si el equipo va lento")
                         checked: Settings.s.animations
                         onToggled: { Settings.s.animations = !Settings.s.animations; Settings.changed(); }
                     }
@@ -719,56 +719,56 @@ Item {
                     spacing: 10
 
                     readonly property var layouts: [
-                        { label: "Español (catalán)", value: "es:cat" },
-                        { label: "Español", value: "es:" },
-                        { label: "Inglés (EE. UU.)", value: "us:" },
-                        { label: "Inglés internacional", value: "us:intl" },
-                        { label: "Francés", value: "fr:" },
-                        { label: "Alemán", value: "de:" },
-                        { label: "Portugués", value: "pt:" }
+                        { label: Tr.t("Español (catalán)"), value: "es:cat" },
+                        { label: Tr.t("Español"), value: "es:" },
+                        { label: Tr.t("Inglés (EE. UU.)"), value: "us:" },
+                        { label: Tr.t("Inglés internacional"), value: "us:intl" },
+                        { label: Tr.t("Francés"), value: "fr:" },
+                        { label: Tr.t("Alemán"), value: "de:" },
+                        { label: Tr.t("Portugués"), value: "pt:" }
                     ]
 
                     Heading { text: "Touchpad" }
                     Slider {
-                        text: "Velocidad del puntero"
+                        text: Tr.t("Velocidad del puntero")
                         from: -1; to: 1
                         value: Settings.s.touchpadSpeed
-                        shown: value > 0.05 ? "Rápida" : value < -0.05 ? "Lenta" : "Normal"
+                        shown: value > 0.05 ? Tr.t("Rápida") : value < -0.05 ? Tr.t("Lenta") : Tr.t("Normal")
                         onMoved: v => { Settings.s.touchpadSpeed = Math.round(v * 20) / 20; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Tocar para hacer clic"
+                        text: Tr.t("Tocar para hacer clic")
                         checked: Settings.s.tap
                         onToggled: { Settings.s.tap = !Settings.s.tap; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Desplazamiento natural"
-                        sub: "El contenido sigue a los dedos, como en el móvil"
+                        text: Tr.t("Desplazamiento natural")
+                        sub: Tr.t("El contenido sigue a los dedos, como en el móvil")
                         checked: Settings.s.naturalScroll
                         onToggled: { Settings.s.naturalScroll = !Settings.s.naturalScroll; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Desactivar mientras escribes"
+                        text: Tr.t("Desactivar mientras escribes")
                         checked: Settings.s.dwt
                         onToggled: { Settings.s.dwt = !Settings.s.dwt; Settings.changed(); }
                     }
 
-                    Heading { text: "Ratón" }
+                    Heading { text: Tr.t("Ratón") }
                     Slider {
-                        text: "Velocidad del puntero"
+                        text: Tr.t("Velocidad del puntero")
                         from: -1; to: 1
                         value: Settings.s.mouseSpeed
-                        shown: value > 0.05 ? "Rápida" : value < -0.05 ? "Lenta" : "Normal"
+                        shown: value > 0.05 ? Tr.t("Rápida") : value < -0.05 ? Tr.t("Lenta") : Tr.t("Normal")
                         onMoved: v => { Settings.s.mouseSpeed = Math.round(v * 20) / 20; Settings.changed(); }
                     }
                     Toggle {
-                        text: "Desplazamiento natural"
+                        text: Tr.t("Desplazamiento natural")
                         checked: Settings.s.mouseNatural
                         onToggled: { Settings.s.mouseNatural = !Settings.s.mouseNatural; Settings.changed(); }
                     }
 
-                    Heading { text: "Teclado" }
-                    Label { text: "Distribución" }
+                    Heading { text: Tr.t("Teclado") }
+                    Label { text: Tr.t("Distribución") }
                     Choice {
                         options: inp.layouts
                         current: Settings.s.kbLayout + ":" + Settings.s.kbVariant
@@ -780,7 +780,7 @@ Item {
                         }
                     }
                     Toggle {
-                        text: "Bloq Num activado al iniciar"
+                        text: Tr.t("Bloq Num activado al iniciar")
                         checked: Settings.s.numlock
                         onToggled: { Settings.s.numlock = !Settings.s.numlock; Settings.changed(); }
                     }
@@ -811,26 +811,26 @@ Item {
                                     const b = pwr.bat;
                                     if (!b) return "";
                                     const fmt = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h > 0 ? h + " h " + m + " min" : m + " min"; };
-                                    if (b.state === UPowerDeviceState.Charging) return b.timeToFull > 0 ? "Cargando · llena en " + fmt(b.timeToFull) : "Cargando";
-                                    if (b.state === UPowerDeviceState.FullyCharged) return "Cargada";
-                                    return b.timeToEmpty > 0 ? "Quedan " + fmt(b.timeToEmpty) : "Con batería";
+                                    if (b.state === UPowerDeviceState.Charging) return b.timeToFull > 0 ? Tr.t("Cargando · llena en %1").arg(fmt(b.timeToFull)) : Tr.t("Cargando");
+                                    if (b.state === UPowerDeviceState.FullyCharged) return Tr.t("Cargada");
+                                    return b.timeToEmpty > 0 ? Tr.t("Quedan %1").arg(fmt(b.timeToEmpty)) : Tr.t("Con batería");
                                 }
                             }
                         }
                     }
 
-                    Heading { text: "Modo de energía" }
+                    Heading { text: Tr.t("Modo de energía") }
                     Choice {
                         options: {
-                            const o = [{ label: "Ahorro", value: PowerProfile.PowerSaver },
-                                       { label: "Equilibrado", value: PowerProfile.Balanced }];
-                            if (PowerProfiles.hasPerformanceProfile) o.push({ label: "Rendimiento", value: PowerProfile.Performance });
+                            const o = [{ label: Tr.t("Ahorro"), value: PowerProfile.PowerSaver },
+                                       { label: Tr.t("Equilibrado"), value: PowerProfile.Balanced }];
+                            if (PowerProfiles.hasPerformanceProfile) o.push({ label: Tr.t("Rendimiento"), value: PowerProfile.Performance });
                             return o;
                         }
                         current: PowerProfiles.profile
                         onPicked: v => PowerProfiles.profile = v
                     }
-                    Hint { text: "Ahorro alarga la batería; Rendimiento da más potencia y gasta más." }
+                    Hint { text: Tr.t("Ahorro alarga la batería; Rendimiento da más potencia y gasta más.") }
                 }
 
                 // ════════ Sistema ════════
@@ -841,7 +841,8 @@ Item {
                     spacing: 6
                     property var info: []
 
-                    onVisibleChanged: if (visible && page.active) infoGet.running = true
+                    readonly property bool wantInfo: visible && page.active
+                    onWantInfoChanged: if (wantInfo) infoGet.running = true
                     Process {
                         id: infoGet
                         command: ["sh", "-c", `
@@ -850,7 +851,7 @@ Item {
                             echo "Escritorio|niri $(niri --version 2>/dev/null | cut -d' ' -f2) · Mono Nix"
                             echo "Procesador|$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ *//;s/(R)//g;s/(TM)//g;s/ CPU.*//')"
                             echo "Memoria|$(free -h --si | awk '/^Mem/{print $2}')"
-                            echo "Disco|$(df -h --output=used,size / | tail -1 | awk '{print $1" de "$2" usados"}')"
+                            echo "Disco|$(df -h --output=used,size / | tail -1 | awk '{print $1"|"$2}')"
                             echo "Núcleo|Linux $(uname -r)"`]
                         stdout: StdioCollector {
                             onStreamFinished: about.info = text.split("\n").filter(x => x.indexOf("|") > 0).map(x => x.split("|"))
@@ -863,25 +864,39 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             spacing: 12
-                            Label { text: modelData[0]; color: Theme.dim; Layout.preferredWidth: 110 }
-                            Label { text: modelData[1]; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Label { text: Tr.t(modelData[0]); color: Theme.dim; Layout.preferredWidth: 110 }
+                            Label {
+                                text: modelData.length > 2 ? Tr.t("%1 de %2 usados").arg(modelData[1]).arg(modelData[2]) : modelData[1]
+                                Layout.fillWidth: true; elide: Text.ElideRight
+                            }
                         }
                     }
 
-                    Heading { text: "Más opciones" }
+                    Heading { text: Tr.t("Idioma de la interfaz") }
+                    Choice {
+                        options: [
+                            { label: Tr.t("Automático"), value: "auto" },
+                            { label: "Español", value: "es" },
+                            { label: "English", value: "en" }
+                        ]
+                        current: Settings.s.uiLang
+                        onPicked: v => Settings.setLang(v)
+                    }
+
+                    Heading { text: Tr.t("Más opciones") }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 8
                         Button {
-                            text: "Ajustes avanzados de KDE"
+                            text: Tr.t("Ajustes avanzados de KDE")
                             onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["systemsettings"]); }
                         }
                         Button {
-                            text: "Restablecer estos ajustes"
+                            text: Tr.t("Restablecer estos ajustes")
                             onClicked: Settings.reset()
                         }
                     }
-                    Hint { text: "Restablecer vuelve a los valores de ~/nixos-config (fuentes, impresoras y demás siguen en los ajustes de KDE)." }
+                    Hint { text: Tr.t("Restablecer vuelve a los valores del repo (fuentes, impresoras y demás siguen en los ajustes de KDE).") }
                 }
             }
         }

@@ -45,18 +45,18 @@ PanelWindow {
 
     // Categorías (freedesktop → nombre, icono)
     readonly property var categoryDefs: [
-        { key: "fav",   name: "Favoritos",    icon: "\u{F04CE}", cats: [] },
-        { key: "all",   name: "Todas",        icon: "\u{F0570}", cats: [] },
+        { key: "fav",   name: Tr.t("Favoritos"), icon: "\u{F04CE}", cats: [] },
+        { key: "all",   name: Tr.t("Todas"), icon: "\u{F0570}", cats: [] },
         { key: "net",   name: "Internet",     icon: "\u{F059F}", cats: ["Network", "WebBrowser", "Email", "Chat"] },
         { key: "media", name: "Multimedia",   icon: "\u{F075A}", cats: ["AudioVideo", "Audio", "Video", "Music"] },
-        { key: "gfx",   name: "Gráficos",     icon: "\u{F02E9}", cats: ["Graphics"] },
-        { key: "office",name: "Oficina",      icon: "\u{F0219}", cats: ["Office"] },
-        { key: "dev",   name: "Desarrollo",   icon: "\u{F0169}", cats: ["Development"] },
-        { key: "game",  name: "Juegos",       icon: "\u{F0297}", cats: ["Game"] },
-        { key: "edu",   name: "Educación",    icon: "\u{F0474}", cats: ["Education", "Science"] },
-        { key: "util",  name: "Utilidades",   icon: "\u{F05B7}", cats: ["Utility", "Accessibility"] },
-        { key: "sys",   name: "Sistema",      icon: "\u{F0493}", cats: ["System", "Settings"] },
-        { key: "other", name: "Otras",        icon: "\u{F01D8}", cats: [] }
+        { key: "gfx",   name: Tr.t("Gráficos"), icon: "\u{F02E9}", cats: ["Graphics"] },
+        { key: "office",name: Tr.t("Oficina"), icon: "\u{F0219}", cats: ["Office"] },
+        { key: "dev",   name: Tr.t("Desarrollo"), icon: "\u{F0169}", cats: ["Development"] },
+        { key: "game",  name: Tr.t("Juegos"), icon: "\u{F0297}", cats: ["Game"] },
+        { key: "edu",   name: Tr.t("Educación"), icon: "\u{F0474}", cats: ["Education", "Science"] },
+        { key: "util",  name: Tr.t("Utilidades"), icon: "\u{F05B7}", cats: ["Utility", "Accessibility"] },
+        { key: "sys",   name: Tr.t("Sistema"), icon: "\u{F0493}", cats: ["System", "Settings"] },
+        { key: "other", name: Tr.t("Otras"), icon: "\u{F01D8}", cats: [] }
     ]
 
     readonly property var allApps: DesktopEntries.applications.values
@@ -249,7 +249,7 @@ PanelWindow {
 
                             Text {
                                 visible: search.text === ""
-                                text: "Buscar…"
+                                text: Tr.t("Buscar…")
                                 color: Theme.dim
                                 font: search.font
                             }
@@ -302,12 +302,12 @@ PanelWindow {
                 Layout.preferredHeight: 40
                 spacing: 12
                 PowerButton {
-                    icon: "\u{F004D}"; label: "Volver"
+                    icon: "\u{F004D}"; label: Tr.t("Volver")
                     onClicked: { Ui.launcherPage = "apps"; search.forceActiveFocus(); }
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: "Ajustes"
+                    text: Tr.t("Ajustes")
                     color: Theme.fg
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize + 6
@@ -399,7 +399,7 @@ PanelWindow {
                     Text {
                         id: sectionTitle
                         anchors { left: parent.left; top: parent.top; leftMargin: 18; topMargin: 14 }
-                        text: menu.query !== "" ? "Resultados"
+                        text: menu.query !== "" ? Tr.t("Resultados")
                             : (menu.categoryDefs.find(c => c.key === menu.category) || {}).name || ""
                         color: Theme.dim
                         font.family: Theme.font
@@ -521,7 +521,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         visible: menu.results.length === 0
-                        text: menu.query !== "" ? "Sin resultados" : "Nada por aquí"
+                        text: menu.query !== "" ? Tr.t("Sin resultados") : Tr.t("Nada por aquí")
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 14
@@ -538,13 +538,13 @@ PanelWindow {
                 Layout.leftMargin: 14
                 spacing: 4
 
-                PowerButton { icon: "\u{F0493}"; label: "Ajustes"
+                PowerButton { icon: "\u{F0493}"; label: Tr.t("Ajustes")
                               onClicked: { Ui.launcherPage = "settings"; settingsPage.forceActiveFocus(); } }
                 Item { Layout.fillWidth: true }
-                PowerButton { icon: "\u{F0343}"; label: "Cerrar sesión"; onClicked: menu.power("logout") }
-                PowerButton { icon: "\u{F04B2}"; label: "Suspender";     onClicked: menu.power("suspend") }
-                PowerButton { icon: "\u{F0709}"; label: "Reiniciar";     onClicked: menu.power("reboot") }
-                PowerButton { icon: "\u{F0425}"; label: "Apagar"; danger: true; onClicked: menu.power("poweroff") }
+                PowerButton { icon: "\u{F0343}"; label: Tr.t("Cerrar sesión"); onClicked: menu.power("logout") }
+                PowerButton { icon: "\u{F04B2}"; label: Tr.t("Suspender"); onClicked: menu.power("suspend") }
+                PowerButton { icon: "\u{F0709}"; label: Tr.t("Reiniciar"); onClicked: menu.power("reboot") }
+                PowerButton { icon: "\u{F0425}"; label: Tr.t("Apagar"); danger: true; onClicked: menu.power("poweroff") }
             }
         }
     }
