@@ -6,7 +6,7 @@
   imports = [
     ./boot-theme.nix   # GRUB + SDDM con el tema Mono Nix
     ./niri.nix         # sesión niri + Quickshell
-    ./artcraft.nix     # ofimática: WordCraft, GridCraft y DeckCraft
+    ./artcraft.nix     # ofimática ArtCraft: Word, Grid, Deck, Pdf y DesignCraft
   ];
 
   # Cargador de arranque: GRUB EFI (configurado en modules/boot-theme.nix)

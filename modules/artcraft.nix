@@ -1,11 +1,12 @@
 # Ofimática ArtCraft (https://github.com/storytold): WordCraft (textos),
-# GridCraft (hojas de cálculo) y DeckCraft (presentaciones). Sustituyen a
+# GridCraft (hojas de cálculo), DeckCraft (presentaciones), PdfCraft (leer y
+# editar PDF) y DesignCraft (maquetación y diseño de páginas). Sustituyen a
 # LibreOffice. No están en nixpkgs, así que se usan los AppImage oficiales de
 # cada versión estable, envueltos con appimageTools para que funcionen en NixOS.
 #
 # Actualizar: cambia `version` y `hash` (el sha256 de la release de GitHub,
 # o `nix store prefetch-file <url>`) y reconstruye.
-# Ojo: las tres están en fase alfa.
+# Ojo: todas están en fase alfa.
 { pkgs, ... }:
 let
   mkCraft = { pname, version, hash, name }:
@@ -67,7 +68,15 @@ let
     pname = "deckcraft"; version = "0.20.0"; name = "DeckCraft";
     hash = "sha256:55343fb3b2dcb1ffca35623b0f8321cdee59639edfad2c66a30bfba960058ed0";
   };
+  pdfcraft = mkCraft {
+    pname = "pdfcraft"; version = "0.23.2"; name = "PdfCraft";
+    hash = "sha256:8d92fda7d2f6d0c61cb753f025454197a5f4b6d0fe90fa6ce887fd2a0a7a5459";
+  };
+  designcraft = mkCraft {
+    pname = "designcraft"; version = "0.22.0"; name = "DesignCraft";
+    hash = "sha256:f848d467e462c408dcab166d70f4c1b4a847cc0d2975e593441f03d752a7efa4";
+  };
 in
 {
-  environment.systemPackages = [ wordcraft gridcraft deckcraft ];
+  environment.systemPackages = [ wordcraft gridcraft deckcraft pdfcraft designcraft ];
 }

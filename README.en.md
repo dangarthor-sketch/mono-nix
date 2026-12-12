@@ -198,7 +198,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | Dolphin · Ark · Filelight | files · archives · disk usage |
 | Kate · vim · neovim · VS Code | editors (vim is the default) |
 | Obsidian | notes |
-| WordCraft · GridCraft · DeckCraft | [ArtCraft](https://github.com/storytold) office apps: documents, spreadsheets and slides (alpha; `modules/artcraft.nix`) |
+| WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | [ArtCraft](https://github.com/storytold) office apps: documents, spreadsheets, slides, PDF and page layout (alpha; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | video and music |
 | Vesktop | Discord |
 | KCalc · KDE Partition Manager | calculator · partitions |

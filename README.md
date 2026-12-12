@@ -189,7 +189,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | Dolphin · Ark · Filelight | archivos · comprimidos · ver qué ocupa espacio |
 | Kate · vim · neovim · VS Code | editores (vim es el predeterminado) |
 | Obsidian | notas |
-| WordCraft · GridCraft · DeckCraft | ofimática [ArtCraft](https://github.com/storytold): textos, hojas de cálculo y presentaciones (en alfa; `modules/artcraft.nix`) |
+| WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | ofimática [ArtCraft](https://github.com/storytold): textos, hojas de cálculo, presentaciones, PDF y maquetación (en alfa; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | vídeo y música |
 | Vesktop | Discord |
 | KCalc · KDE Partition Manager | calculadora · particiones |
