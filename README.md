@@ -58,6 +58,7 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    nixos-generate-config --root /mnt --show-hardware-config > hosts/escritorio/hardware-configuration.nix
    vim flake.nix            # cambia user = "usuario"; (o usa nano)
    git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "Mi equipo"   # opcional: quita el aviso "Git tree is dirty"
    ```
 4. Instala (te pedirá la contraseña de root al final):
    ```sh
@@ -83,6 +84,7 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    nano flake.nix           # user = "tu_usuario";
    nixos-generate-config --show-hardware-config > hosts/escritorio/hardware-configuration.nix
    git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "Mi equipo"   # opcional: quita el aviso "Git tree is dirty"
    ```
 4. Primera reconstrucción, activando flakes solo para este comando (después ya quedan activados):
    ```sh
@@ -120,6 +122,7 @@ Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstru
    nano flake.nix           # user = "tu_usuario";
    cp /etc/nixos/hardware-configuration.nix hosts/escritorio/
    git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "Mi equipo"   # opcional: quita el aviso "Git tree is dirty"
    ```
 4. Reconstruye con **`boot`**, no con `switch`. Con `switch` se cambiaría el gestor de inicio de sesión en caliente y te cerraría la sesión a mitad:
    ```sh
@@ -136,6 +139,7 @@ Qué pasa con lo que ya tenías:
 
 > El `hardware-configuration.nix` es específico de cada máquina (discos, módulos): genera siempre el tuyo. Mientras quede el marcador del repo, la compilación se para con un aviso.
 > Los flakes solo ven archivos añadidos a git: haz `git add` de lo nuevo antes de reconstruir.
+> El aviso `warning: Git tree ... is dirty` solo significa que hay cambios sin commit (tu usuario y tu hardware): no impide nada. El commit del paso anterior lo quita. **No hagas `git push`** de ese commit: tu `hardware-configuration.nix` es solo de tu equipo.
 
 ## Atajos principales (niri)
 - `Super` (toque) / `Super+Espacio`: lanzador · `Super+Enter`: terminal (kitty) · `Super+E`: archivos · `Super+B`: navegador · `Super+Q`: cerrar ventana
