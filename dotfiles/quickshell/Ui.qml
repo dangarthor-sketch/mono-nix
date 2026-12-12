@@ -6,6 +6,14 @@ import Quickshell.Io
 // Estado compartido de la interfaz (lanzador abierto, apps fijadas en el dock…)
 Singleton {
     property bool launcherOpen: false
+    // Página del lanzador: "apps" o "settings"
+    property string launcherPage: "apps"
+    onLauncherOpenChanged: if (!launcherOpen) launcherPage = "apps"
+
+    function openSettings() {
+        launcherPage = "settings";
+        launcherOpen = true;
+    }
 
     // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth")
     property string popup: ""
@@ -40,8 +48,7 @@ Singleton {
         "kitty",
         "org.kde.dolphin",
         "code",
-        "md.obsidian.Obsidian",
-        "niri-settings"
+        "md.obsidian.Obsidian"
     ]
 
     // Busca la entrada .desktop que corresponde al app_id de una ventana

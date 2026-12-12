@@ -28,6 +28,7 @@ PanelWindow {
         function toggle(): void { Ui.launcherOpen = !Ui.launcherOpen; }
         function open(): void { Ui.launcherOpen = true; }
         function close(): void { Ui.launcherOpen = false; }
+        function settings(): void { Ui.openSettings(); }
     }
 
     // ── Datos ──
@@ -131,10 +132,11 @@ PanelWindow {
     onVisibleChanged: {
         if (visible) {
             search.text = "";
+            if (Ui.launcherPage === "settings") settingsPage.forceActiveFocus();
             category = "fav";
             grid.currentIndex = 0;
             list.currentIndex = 0;
-            search.forceActiveFocus();
+            if (Ui.launcherPage === "apps") search.forceActiveFocus();
             openAnim.restart();
         }
     }
@@ -177,6 +179,7 @@ PanelWindow {
 
             // ── Cabecera: usuario + buscador ──
             RowLayout {
+                visible: Ui.launcherPage === "apps"
                 Layout.fillWidth: true
                 Layout.margins: 16
                 spacing: 14
@@ -291,10 +294,41 @@ PanelWindow {
                 }
             }
 
+            // ── Cabecera de Ajustes: volver ──
+            RowLayout {
+                visible: Ui.launcherPage === "settings"
+                Layout.fillWidth: true
+                Layout.margins: 16
+                Layout.preferredHeight: 40
+                spacing: 12
+                PowerButton {
+                    icon: "\u{F004D}"; label: "Volver"
+                    onClicked: { Ui.launcherPage = "apps"; search.forceActiveFocus(); }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Ajustes"
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize + 6
+                    font.bold: true
+                }
+            }
+
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.line }
+
+            SettingsPage {
+                id: settingsPage
+                visible: Ui.launcherPage === "settings"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                focus: visible
+                Keys.onEscapePressed: { Ui.launcherPage = "apps"; search.forceActiveFocus(); }
+            }
 
             // ── Cuerpo: categorías + apps ──
             RowLayout {
+                visible: Ui.launcherPage === "apps"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 0
@@ -505,7 +539,7 @@ PanelWindow {
                 spacing: 4
 
                 PowerButton { icon: "\u{F0493}"; label: "Ajustes"
-                              onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["systemsettings"]); } }
+                              onClicked: { Ui.launcherPage = "settings"; settingsPage.forceActiveFocus(); } }
                 Item { Layout.fillWidth: true }
                 PowerButton { icon: "\u{F0343}"; label: "Cerrar sesión"; onClicked: menu.power("logout") }
                 PowerButton { icon: "\u{F04B2}"; label: "Suspender";     onClicked: menu.power("suspend") }

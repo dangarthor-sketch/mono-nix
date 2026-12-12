@@ -25,7 +25,6 @@ modules/boot-theme.nix       GRUB con tema Mono Nix y fondo/fuente de SDDM
 hosts/escritorio/            configuración del equipo + hardware-configuration.nix (marcador)
 home/                        home-manager: shell, niri, KDE
 dotfiles/                    Quickshell, tema, colores, fondos, Konsole, kitty, btop…
-pkgs/                        paquetes propios (niri-settings)
 scripts/                     generadores del fondo y del tema
 ```
 
@@ -152,8 +151,8 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 |----------|----------|
 | niri | compositor Wayland de columnas desplazables (sesión por defecto) |
 | Quickshell | barra, dock, lanzador y panel rápido (wifi, bluetooth, volumen…) |
-| niri-settings | **Ajustes de niri** (dock): aspecto, comportamiento, ratón, touchpad, teclado y atajos |
-| Ajustes del sistema de KDE | botón "Ajustes" del lanzador (tema, fuentes, impresoras…) |
+| Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla, fondo, ventanas, ratón y teclado, energía |
+| Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
 | swaybg · swayidle | fondo de pantalla · apagar la pantalla a los 15 min |

@@ -1,0 +1,182 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Ajustes de Mono Nix (panel "Ajustes" del lanzador).
+//
+// Guarda lo elegido en ~/.config/mono-nix/settings.json y genera
+// ~/.config/niri/mono-settings.kdl, que config.kdl incluye al final
+// (include optional=true). Antes de escribirlo se valida con `niri validate`:
+// si algo sale mal, se queda el archivo anterior y niri no se rompe.
+// Mientras no se toque nada, el archivo no existe y manda home/niri.nix.
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string stateDir: home + "/.config/mono-nix"
+    readonly property string kdlPath: home + "/.config/niri/mono-settings.kdl"
+
+    // Valores actuales (los de home/niri.nix hasta que se cambien)
+    property alias s: adapter
+    property string lastError: ""
+
+    // Fondo por defecto (lo escribe home-manager desde home/niri.nix)
+    readonly property string defaultWallpaper: defFile.text().trim()
+    FileView { id: defFile; path: root.stateDir + "/default-wallpaper"; blockLoading: true; printErrors: false }
+
+    FileView {
+        id: file
+        path: root.stateDir + "/settings.json"
+        blockLoading: true
+        printErrors: false
+        JsonAdapter {
+            id: adapter
+            // Apariencia
+            property int gaps: 10
+            property int radius: 10
+            property real inactiveOpacity: 0.88
+            property bool shadows: true
+            property bool animations: true
+            // Touchpad y ratón
+            property bool tap: true
+            property bool naturalScroll: true
+            property bool dwt: true
+            property real touchpadSpeed: 0.0
+            property real mouseSpeed: 0.0
+            property bool mouseNatural: false
+            // Teclado
+            property string kbLayout: "es"
+            property string kbVariant: "cat"
+            property bool numlock: true
+            // Pantallas: { "eDP-1": 1.25, ... }
+            property var scales: ({})
+            // Otros (los leen los scripts mono-wallpaper y mono-idle)
+            property string wallpaper: ""
+            property int idleMinutes: 15
+        }
+    }
+
+    // Llamar después de cambiar algo de `s`
+    function changed() {
+        file.writeAdapter();
+        applyTimer.restart();
+    }
+
+    function setWallpaper(path) {
+        s.wallpaper = path;
+        file.writeAdapter();
+        txt(stateDir + "/wallpaper", path);
+        Quickshell.execDetached(["mono-wallpaper"]);
+    }
+
+    function setIdle(min) {
+        s.idleMinutes = min;
+        file.writeAdapter();
+        txt(stateDir + "/idle-minutes", String(min));
+        Quickshell.execDetached(["mono-idle"]);
+    }
+
+    // Vuelve a lo que diga home/niri.nix (borra lo generado por este panel)
+    function reset() {
+        s.gaps = 10; s.radius = 10; s.inactiveOpacity = 0.88; s.shadows = true; s.animations = true;
+        s.tap = true; s.naturalScroll = true; s.dwt = true; s.touchpadSpeed = 0; s.mouseSpeed = 0; s.mouseNatural = false;
+        s.kbLayout = "es"; s.kbVariant = "cat"; s.numlock = true;
+        s.scales = ({}); s.wallpaper = ""; s.idleMinutes = 15;
+        file.writeAdapter();
+        lastError = "";
+        Quickshell.execDetached(["sh", "-c",
+            'cd "$HOME/.config" && rm -f niri/mono-settings.kdl mono-nix/wallpaper mono-nix/idle-minutes; mono-wallpaper & mono-idle &']);
+    }
+
+    function txt(path, content) {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"', "sh", path, content]);
+    }
+
+    // Agrupa los cambios de los deslizadores
+    Timer {
+        id: applyTimer
+        interval: 350
+        onTriggered: root.writeKdl()
+    }
+
+    function num(v, d) { return Number(v).toFixed(d); }
+    function q(v) { return '"' + String(v).replace(/[\\"]/g, "") + '"'; }
+
+    function buildKdl() {
+        const L = [];
+        L.push("// Generado por Ajustes (lanzador de Quickshell). Se sobrescribe al cambiar algo.");
+        L.push("// Para volver a los valores de home/niri.nix, borra este archivo.");
+        L.push("");
+        L.push("layout {");
+        L.push("    gaps " + Math.round(s.gaps));
+        L.push("    shadow { " + (s.shadows ? "on" : "off") + "; }");
+        L.push("}");
+        L.push("animations { " + (s.animations ? "on" : "off") + "; }");
+        L.push("");
+        L.push("window-rule {");
+        L.push("    geometry-corner-radius " + Math.round(s.radius));
+        L.push("}");
+        L.push("window-rule {");
+        L.push("    match is-active=false");
+        L.push("    opacity " + num(s.inactiveOpacity, 2));
+        L.push("}");
+        L.push("");
+        L.push("input {");
+        L.push("    keyboard {");
+        L.push("        xkb {");
+        L.push("            layout " + q(s.kbLayout));
+        L.push("            variant " + q(s.kbVariant));
+        L.push("        }");
+        L.push("        numlock" + (s.numlock ? "" : " false"));
+        L.push("    }");
+        // touchpad y mouse no se fusionan con config.kdl: van completos
+        L.push("    touchpad {");
+        if (s.tap) L.push("        tap");
+        if (s.dwt) L.push("        dwt");
+        if (s.naturalScroll) L.push("        natural-scroll");
+        L.push("        accel-speed " + num(s.touchpadSpeed, 2));
+        L.push("    }");
+        L.push("    mouse {");
+        if (s.mouseNatural) L.push("        natural-scroll");
+        L.push("        accel-speed " + num(s.mouseSpeed, 2));
+        L.push("    }");
+        L.push("}");
+        const sc = s.scales || {};
+        for (const name in sc) {
+            L.push("");
+            L.push("output " + q(name) + " {");
+            L.push("    scale " + num(sc[name], 2));
+            L.push("}");
+        }
+        return L.join("\n") + "\n";
+    }
+
+    // Escribe el .kdl solo si niri lo da por bueno junto con el resto de la config
+    function writeKdl() {
+        // Copia config.kdl a una carpeta temporal junto al archivo nuevo (con el
+        // mismo nombre, así el include lo encuentra) y valida esa copia.
+        writer.command = ["sh", "-c", `
+            dest="$2"
+            tmp=$(mktemp -d) || exit 1
+            trap 'rm -rf "$tmp"' EXIT
+            cat "$(dirname "$dest")/config.kdl" > "$tmp/config.kdl"
+            printf '%s' "$1" > "$tmp/$(basename "$dest")"
+            if out=$(niri validate -c "$tmp/config.kdl" 2>&1); then
+                cp "$tmp/$(basename "$dest")" "$dest.tmp" && mv "$dest.tmp" "$dest" && echo OK
+            else
+                echo "$out" | grep -iE 'error' | head -3
+                exit 1
+            fi
+        `, "sh", buildKdl(), kdlPath];
+        writer.running = true;
+    }
+
+    Process {
+        id: writer
+        stdout: StdioCollector {
+            onStreamFinished: root.lastError = text.indexOf("OK") >= 0 ? ""
+                : "No se aplicó (niri no acepta el cambio): " + text.replace(/\x1b\[[0-9;]*m/g, "").trim()
+        }
+    }
+}
