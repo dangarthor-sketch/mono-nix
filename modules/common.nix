@@ -6,6 +6,7 @@
   imports = [
     ./boot-theme.nix   # GRUB + SDDM con el tema Mono Nix
     ./niri.nix         # sesión niri + Quickshell
+    ./artcraft.nix     # ofimática: WordCraft, GridCraft y DeckCraft
   ];
 
   # Cargador de arranque: GRUB EFI (configurado en modules/boot-theme.nix)
@@ -121,7 +122,7 @@
     kdePackages.kcalc
 
     # Aplicaciones
-    vlc mpv libreoffice
+    vlc mpv
     kitty           # terminal
     brave           # navegador
     spotify
