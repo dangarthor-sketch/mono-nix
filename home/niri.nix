@@ -24,7 +24,7 @@ in
   # ── niri ─────────────────────────────────────────────────
   xdg.configFile."niri/config.kdl".text = ''
     // Mono Nix · niri. Generado desde home/niri.nix (repo mono-nix)
-    // Atajos: Super+Shift+/ muestra la chuleta.
+    // Atajos: Super+K muestra la chuleta.
 
     input {
         keyboard {
