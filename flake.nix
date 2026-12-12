@@ -1,5 +1,5 @@
 {
-  description = "Mono Nix: NixOS + niri/Quickshell (y KDE Plasma de respaldo) para PC de escritorio";
+  description = "Mono Nix: escritorio NixOS minimalista en blanco y negro con niri y Quickshell";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";

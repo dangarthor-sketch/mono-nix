@@ -1,4 +1,4 @@
-# Mono Nix — NixOS + niri
+# Mono Nix 🖤 — Escritorio NixOS minimalista en blanco y negro
 
 Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** de respaldo en SDDM.
 

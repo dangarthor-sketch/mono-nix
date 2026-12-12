@@ -3,7 +3,7 @@
 { config, pkgs, user, ... }:
 let
   dot = ../dotfiles;
-  wallpaper = "${dot}/wallpapers/metallic-abstract-3840x2160.jpg";
+  wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
   polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
   font = "JetBrainsMono Nerd Font";
 

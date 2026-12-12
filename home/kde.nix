@@ -1,7 +1,7 @@
 { pkgs, ... }:
 let
   dot = ../dotfiles;
-  wallpaper = "${dot}/wallpapers/metallic-abstract-3840x2160.jpg";
+  wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
 in
 {
   # ── Archivos del tema (generados con ../scripts) ─────────
@@ -12,7 +12,6 @@ in
     "konsole/MonoNix.colorscheme".source = "${dot}/konsole/MonoNix.colorscheme";
     "konsole/MonoNix.profile".source = "${dot}/konsole/MonoNix.profile";
     "wallpapers/mononix-wave.png".source = "${dot}/wallpapers/wave-3840x2160.png";
-    "wallpapers/metallic-abstract.jpg".source = wallpaper;
   };
 
   programs.plasma = {
