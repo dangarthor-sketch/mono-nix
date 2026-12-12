@@ -17,6 +17,8 @@
 
 Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** de respaldo en SDDM.
 
+**¿niri o KDE?** Las dos sesiones vienen instaladas y se eligen en SDDM. **KDE Plasma** está pensado para el **PC de sobremesa** (pantalla grande, ratón, escritorio clásico) y **niri** para el **portátil** (ventanas en columnas, todo con el teclado, más ligero). Es solo una recomendación: usa la que te dé la gana, en el equipo que quieras.
+
 La interfaz está en **español e inglés**: sigue el idioma del sistema y se puede elegir en **Ajustes → Sistema → Idioma de la interfaz**.
 
 📖 **Documentación completa en la [wiki](https://github.com/dangarthor-sketch/mono-nix/wiki).**

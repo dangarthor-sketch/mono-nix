@@ -17,6 +17,8 @@
 
 A NixOS 26.11 configuration declared entirely in one flake: a **niri + Quickshell** session (bar, dock, launcher, Wi-Fi/Bluetooth/volume panel) with the **Mono Nix** theme (black/white + Nix blue), plus **KDE Plasma 6** as a fallback session in SDDM.
 
+**niri or KDE?** Both sessions are installed and you pick one in SDDM. **KDE Plasma** is meant for the **desktop PC** (big screen, mouse, classic desktop) and **niri** for the **laptop** (column tiling, keyboard-driven, lighter). It's just a suggestion: use whichever you like, on whatever machine you want.
+
 Made for a **desktop PC with a regular keyboard**: F1–F12 work as usual and a short tap of Super opens the start menu.
 
 The flake declares everything (themed GRUB, SDDM, niri, Quickshell, Plasma, PipeWire audio, NetworkManager, Bluetooth, fonts, applications), so **it installs from scratch without any desktop or window manager**: all you need is a console.
