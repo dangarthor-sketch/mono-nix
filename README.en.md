@@ -15,9 +15,9 @@
 </tr>
 </table>
 
-A NixOS 26.11 configuration declared entirely in one flake: a **niri + Quickshell** session (bar, dock, launcher, Wi-Fi/Bluetooth/volume panel) with the **Mono Nix** theme (black/white + Nix blue), plus **KDE Plasma 6** as a second session in SDDM.
+A NixOS 26.11 configuration declared entirely in one flake: a **niri + Quickshell** session (bar, dock, launcher, Wi-Fi/Bluetooth/volume panel) with the **Mono Nix** theme (black/white + Nix blue), plus **KDE Plasma 6** as a second and fallback session in SDDM.
 
-**niri or KDE?** Both sessions are installed and you pick one in SDDM. **KDE Plasma** is meant for the **desktop PC** (big screen, mouse, classic desktop) and **niri** for the **laptop** (column tiling, keyboard-driven, lighter). It's just a suggestion: use whichever you like, on whatever machine you want.
+**niri or KDE?** Both sessions are installed and you pick one in SDDM. **KDE Plasma** is meant for the **desktop PC** (big screen, mouse, classic desktop) and **niri** for the **laptop** (column tiling, keyboard-driven, lighter). It's just a suggestion: use whichever you like, on whatever machine you want. Plasma also works as a **fallback session**: if tweaking the niri or Quickshell config breaks something (it happens a lot when copying dotfiles), log into Plasma from SDDM and fix it from there.
 
 Made for **regular keyboards** (desktop PC or laptop): F1–F12 work as usual and a short tap of Super opens the start menu.
 
@@ -139,7 +139,7 @@ If you're switching bootloaders (the installer usually sets up systemd-boot and 
 
 ## Option C — On top of an existing NixOS with a desktop
 
-Same as option B, but from your desktop's terminal. When you rebuild, **your current desktop is replaced by Mono Nix**: the login manager becomes SDDM, with niri by default and Plasma 6 in the list.
+Same as option B, but from your desktop's terminal. When you rebuild, **your current desktop is replaced by Mono Nix**: the login manager becomes SDDM, with niri by default and Plasma 6 in the list (also as a fallback).
 
 1. Open a terminal on your desktop. Your saved Wi-Fi networks are kept, since NetworkManager stays enabled.
 2. Download the repo:
@@ -163,7 +163,7 @@ Same as option B, but from your desktop's terminal. When you rebuild, **your cur
 
 What happens to what you already had:
 - **GNOME, Xfce or any desktop other than KDE:** they go away, along with their apps. Their settings in `~/.config` stay there and don't get in the way. You could keep GNOME by adding it to the flake, but alongside Plasma it tends to conflict.
-- **KDE Plasma:** kept as a session, but plasma-manager applies the Mono Nix theme and overwrites your customization.
+- **KDE Plasma:** kept as a session (and fallback), but plasma-manager applies the Mono Nix theme and overwrites your customization.
 - **Existing config files** (`~/.bashrc`, kitty…): home-manager renames them to `*.hm-backup` instead of failing.
 - **Disk space:** the old generation, with your previous desktop, stays on disk so you can roll back. Once everything works, free the space with `sudo nix-collect-garbage -d`.
 
@@ -189,7 +189,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | xwayland-satellite | X11 apps inside niri |
 | pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
 | polkit-kde-agent | admin password prompt |
-| KDE Plasma 6 | classic desktop, second session in SDDM (meant for PC) |
+| KDE Plasma 6 | classic desktop meant for PC, and fallback session in SDDM if niri breaks |
 
 **Applications**
 

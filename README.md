@@ -15,9 +15,9 @@
 </tr>
 </table>
 
-Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** como segunda sesión en SDDM.
+Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** como segunda sesión y de respaldo en SDDM.
 
-**¿niri o KDE?** Las dos sesiones vienen instaladas y se eligen en SDDM. **KDE Plasma** está pensado para el **PC de sobremesa** (pantalla grande, ratón, escritorio clásico) y **niri** para el **portátil** (ventanas en columnas, todo con el teclado, más ligero). Es solo una recomendación: usa la que te dé la gana, en el equipo que quieras.
+**¿niri o KDE?** Las dos sesiones vienen instaladas y se eligen en SDDM. **KDE Plasma** está pensado para el **PC de sobremesa** (pantalla grande, ratón, escritorio clásico) y **niri** para el **portátil** (ventanas en columnas, todo con el teclado, más ligero). Es solo una recomendación: usa la que te dé la gana, en el equipo que quieras. Además, Plasma hace de **sesión de respaldo**: si al tocar la configuración de niri o Quickshell algo se rompe (pasa a menudo al copiar dotfiles), entra con Plasma desde SDDM y arréglalo desde ahí.
 
 La interfaz está en **español e inglés**: sigue el idioma del sistema y se puede elegir en **Ajustes → Sistema → Idioma de la interfaz**.
 
@@ -130,7 +130,7 @@ Si cambias de cargador de arranque (el instalador suele poner systemd-boot y el 
 
 ## Opción C — Sobre un NixOS ya instalado con entorno gráfico
 
-Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstruir, **tu escritorio actual se sustituye por Mono Nix**: el gestor de inicio de sesión pasa a ser SDDM, con niri por defecto y Plasma 6 en la lista.
+Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstruir, **tu escritorio actual se sustituye por Mono Nix**: el gestor de inicio de sesión pasa a ser SDDM, con niri por defecto y Plasma 6 en la lista (también de respaldo).
 
 1. Abre una terminal en tu escritorio. Las redes wifi que ya tengas guardadas se mantienen, porque NetworkManager sigue activo.
 2. Descarga el repo:
@@ -154,7 +154,7 @@ Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstru
 
 Qué pasa con lo que ya tenías:
 - **GNOME, Xfce u otro escritorio que no sea KDE:** desaparecen, igual que sus aplicaciones. Su configuración en `~/.config` se queda ahí y no molesta. Se puede mantener GNOME añadiéndolo al flake, pero junto con Plasma suele dar conflictos.
-- **KDE Plasma:** se mantiene como sesión, pero plasma-manager le aplica el tema Mono Nix y reescribe tu personalización.
+- **KDE Plasma:** se mantiene como sesión (y de respaldo), pero plasma-manager le aplica el tema Mono Nix y reescribe tu personalización.
 - **Archivos de configuración que ya existían** (`~/.bashrc`, kitty…): home-manager los renombra a `*.hm-backup` en vez de fallar.
 - **Espacio en disco:** la generación antigua, con tu escritorio de antes, se queda en el disco y te sirve para volver atrás. Cuando veas que todo funciona, libera el espacio con `sudo nix-collect-garbage -d`.
 
@@ -180,7 +180,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | xwayland-satellite | apps X11 dentro de niri |
 | pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
 | polkit-kde-agent | ventana de contraseña de administrador |
-| KDE Plasma 6 | escritorio clásico, segunda sesión en SDDM (pensado para PC) |
+| KDE Plasma 6 | escritorio clásico pensado para PC y sesión de respaldo en SDDM si niri se rompe |
 
 **Aplicaciones**
 
