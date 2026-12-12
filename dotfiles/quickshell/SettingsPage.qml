@@ -519,7 +519,8 @@ Item {
                     property real bright: -1        // 0..1, -1 = sin control de brillo
                     property var outputs: []
 
-                    onVisibleChanged: if (visible && page.active) { brightGet.running = true; outGet.running = true; }
+                    readonly property bool wantInfo: visible && page.active
+                    onWantInfoChanged: if (wantInfo) { brightGet.running = true; outGet.running = true; }
 
                     Process {
                         id: brightGet
@@ -617,7 +618,9 @@ Item {
                     spacing: 10
                     property var walls: []
 
-                    onVisibleChanged: if (visible && page.active) wallGet.running = true
+                    // Recargar al entrar en la sección o al abrir el panel ya en ella
+                    readonly property bool wantWalls: visible && page.active
+                    onWantWallsChanged: if (wantWalls) wallGet.running = true
 
                     // Fondos del repo (dotfiles/wallpapers) y de ~/Imágenes/Fondos
                     Process {

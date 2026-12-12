@@ -1,5 +1,20 @@
 # Mono Nix 🖤 — Escritorio NixOS minimalista en blanco y negro
 
+**Español** · [English](README.en.md)
+
+![Escritorio Mono Nix](screenshots/desktop.png)
+
+<table>
+<tr>
+<td><img src="screenshots/launcher.png" alt="Lanzador de apps"><br><sub>Lanzador de apps</sub></td>
+<td><img src="screenshots/settings.png" alt="Panel de Ajustes"><br><sub>Panel de Ajustes</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Menús de la barra (sonido, wifi, Bluetooth)</sub></td>
+<td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
+</tr>
+</table>
+
 Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** de respaldo en SDDM.
 
 Pensada para un **PC de escritorio con teclado normal**: F1–F12 funcionan como siempre y un toque corto de Super abre el menú de inicio.

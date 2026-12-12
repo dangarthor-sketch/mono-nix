@@ -1,0 +1,248 @@
+# Mono Nix 🖤 — A minimalist black-and-white NixOS desktop
+
+[Español](README.md) · **English**
+
+![Mono Nix desktop](screenshots/desktop.png)
+
+<table>
+<tr>
+<td><img src="screenshots/launcher.png" alt="App launcher"><br><sub>App launcher</sub></td>
+<td><img src="screenshots/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/panel.png" alt="Bar sound menu"><br><sub>Bar menus (sound, Wi-Fi, Bluetooth)</sub></td>
+<td><img src="screenshots/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
+</tr>
+</table>
+
+A NixOS 26.11 configuration declared entirely in one flake: a **niri + Quickshell** session (bar, dock, launcher, Wi-Fi/Bluetooth/volume panel) with the **Mono Nix** theme (black/white + Nix blue), plus **KDE Plasma 6** as a fallback session in SDDM.
+
+Made for a **desktop PC with a regular keyboard**: F1–F12 work as usual and a short tap of Super opens the start menu.
+
+The flake declares everything (themed GRUB, SDDM, niri, Quickshell, Plasma, PipeWire audio, NetworkManager, Bluetooth, fonts, applications), so **it installs from scratch without any desktop or window manager**: all you need is a console.
+
+> **Language:** the interface (launcher, settings panel, menus) and the system defaults are in **Spanish**. See [Language, time zone and keyboard](#language-time-zone-and-keyboard) to switch the system locale and keyboard to yours.
+
+## Which option is mine?
+
+| Your situation | Follow |
+|---|---|
+| Empty machine (or you'll wipe the disk) booting the **minimal NixOS ISO** | [Option A](#option-a--fresh-install-from-the-minimal-iso-no-desktop) |
+| You already have **NixOS without a desktop**: installed from the minimal ISO, or with the graphical installer choosing *No desktop* | [Option B](#option-b--on-top-of-an-existing-nixos-without-a-desktop) |
+| You already have **NixOS with a desktop** (GNOME, KDE, Xfce…), e.g. from the graphical installer | [Option C](#option-c--on-top-of-an-existing-nixos-with-a-desktop) |
+| You already run Mono Nix and want to update or undo a change | [Maintenance](#maintenance) |
+
+In B and C the flake **fully replaces** your `/etc/nixos/configuration.nix` (it does not import it): anything not declared in this repo goes away on rebuild. Read the warnings of each option before you start.
+
+```
+flake.nix                    inputs (pinned nixpkgs, home-manager, plasma-manager, fetch), user and hosts
+modules/common.nix           packages, locale, audio, user, Nix, fonts…
+modules/niri.nix             niri + Quickshell session and the services the bar uses
+modules/boot-theme.nix       GRUB with the Mono Nix theme and SDDM background/font
+hosts/escritorio/            machine configuration + hardware-configuration.nix (placeholder)
+home/                        home-manager: shell, niri, KDE
+dotfiles/                    Quickshell, theme, colors, wallpapers, Konsole, kitty, btop…
+scripts/                     wallpaper and theme generators
+```
+
+Requirements: an x86_64 PC with **UEFI**.
+
+## First of all: choose your user
+In `flake.nix` change `user = "usuario";` to your username (lowercase, no spaces). That user is created automatically. In options B and C it must be **the same one you already use**.
+
+## Language, time zone and keyboard
+They default to Spanish (`es_ES`, `Europe/Madrid`, keyboard `es`/`cat`). To change them:
+
+- **Locale and time zone:** in `modules/common.nix`, edit `i18n.defaultLocale`, `i18n.extraLocaleSettings` and `time.timeZone` (e.g. `en_US.UTF-8`, `Europe/London`).
+- **Console and X11 keyboard:** in `modules/common.nix`, edit `console.keyMap` and `services.xserver.xkb` (e.g. `us`).
+- **niri keyboard:** in `home/niri.nix`, edit the `xkb` layout inside `input { keyboard { … } }`. You can also change it later from **Settings → Mouse & keyboard** (*Ratón y teclado*).
+
+The Quickshell interface texts stay in Spanish; they live in `dotfiles/quickshell/*.qml` if you want to translate them.
+
+---
+
+## Option A — Fresh install from the minimal ISO (no desktop)
+
+1. Boot the **minimal NixOS ISO** in UEFI mode. Get online: Ethernet just works; for Wi-Fi use `sudo systemctl start wpa_supplicant` + `wpa_cli` (or `nmtui` if your ISO has it).
+2. Partition and mount on `/mnt` (example for a whole `/dev/sda` disk; **this wipes the disk**, check the name with `lsblk`):
+   ```sh
+   sudo -i
+   parted /dev/sda -- mklabel gpt
+   parted /dev/sda -- mkpart ESP fat32 1MiB 1GiB
+   parted /dev/sda -- set 1 esp on
+   parted /dev/sda -- mkpart root ext4 1GiB 100%
+   mkfs.fat -F 32 -n boot /dev/sda1
+   mkfs.ext4 -L nixos /dev/sda2
+   mount /dev/disk/by-label/nixos /mnt
+   mkdir -p /mnt/boot && mount -o umask=077 /dev/disk/by-label/boot /mnt/boot
+   ```
+3. Download the repo and generate your machine's hardware config:
+   ```sh
+   nix-shell -p git
+   git clone https://github.com/dangarthor-sketch/mono-nix /mnt/etc/nixos
+   cd /mnt/etc/nixos
+   nixos-generate-config --root /mnt --show-hardware-config > hosts/escritorio/hardware-configuration.nix
+   vim flake.nix            # change user = "usuario"; (or use nano)
+   git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "My machine"   # optional: silences the "Git tree is dirty" warning
+   ```
+4. Install (it asks for the root password at the end):
+   ```sh
+   NIX_CONFIG="experimental-features = nix-command flakes" nixos-install --flake /mnt/etc/nixos#escritorio
+   ```
+5. Set your user's password and reboot:
+   ```sh
+   nixos-enter --root /mnt -c 'passwd YOUR_USER'
+   reboot
+   ```
+6. You'll see the themed GRUB and SDDM with the **niri** session (Plasma is in the list too). Afterwards you can move the repo to your home folder: `sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix`.
+
+## Option B — On top of an existing NixOS without a desktop
+
+1. Log in on the console with your user (it needs `sudo`). Get online (`nmtui` if you have NetworkManager, or Ethernet).
+2. Download the repo (a minimal NixOS has neither git nor flakes yet):
+   ```sh
+   nix-shell -p git
+   git clone https://github.com/dangarthor-sketch/mono-nix ~/mono-nix && cd ~/mono-nix
+   ```
+3. Put your user in `flake.nix` (**the same one you already use**, so you don't lose your account) and generate the hardware config:
+   ```sh
+   nano flake.nix           # user = "your_user";
+   nixos-generate-config --show-hardware-config > hosts/escritorio/hardware-configuration.nix
+   git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "My machine"   # optional: silences the "Git tree is dirty" warning
+   ```
+4. First rebuild, enabling flakes just for this command (they stay enabled afterwards):
+   ```sh
+   sudo env NIX_CONFIG="experimental-features = nix-command flakes" nixos-rebuild switch --flake .#escritorio
+   ```
+5. `reboot` and log in from SDDM.
+
+### Before rebuilding (options B and C): check this
+
+Your system already has an `/etc/nixos/configuration.nix` that this flake will replace. Check the following so you don't lose anything important:
+
+- **Same user.** In `flake.nix`, `user` must be **exactly** your current username. If you pick another, NixOS deletes the old one (it was declared in your configuration) and creates a new one without a password; and the graphical installer doesn't set a root password, so you'd be locked out. With the same name you keep your password and your home folder.
+- **`system.stateVersion`.** In `hosts/escritorio/configuration.nix` use the same value as in your `/etc/nixos/configuration.nix` (the version you installed with), not the repo's.
+- **EFI partition.** Check where it's mounted with `findmnt /boot /boot/efi`. The repo uses `/boot`; if yours is at `/boot/efi`, add to `hosts/escritorio/configuration.nix`:
+  ```nix
+  boot.loader.efi.efiSysMountPoint = "/boot/efi";
+  ```
+- **Encryption (LUKS).** If you encrypted the disk during install, copy the `boot.initrd.luks…` lines (and `boot.initrd.secrets` / keyfile ones, if any) from your `/etc/nixos/configuration.nix` into `hosts/escritorio/configuration.nix`: some of them aren't in `hardware-configuration.nix` and without them the system won't boot.
+- **Hardware.** Instead of generating it, you can also copy the one you have: `cp /etc/nixos/hardware-configuration.nix hosts/escritorio/` (and `git add -A`).
+
+If you're switching bootloaders (the installer usually sets up systemd-boot and the repo uses GRUB), use `nixos-rebuild boot` instead of `switch` and reboot. If something goes wrong, pick the previous generation in the boot menu: it's your system exactly as it was.
+
+## Option C — On top of an existing NixOS with a desktop
+
+Same as option B, but from your desktop's terminal. When you rebuild, **your current desktop is replaced by Mono Nix**: the login manager becomes SDDM, with niri by default and Plasma 6 as a fallback.
+
+1. Open a terminal on your desktop. Your saved Wi-Fi networks are kept, since NetworkManager stays enabled.
+2. Download the repo:
+   ```sh
+   nix-shell -p git
+   git clone https://github.com/dangarthor-sketch/mono-nix ~/mono-nix && cd ~/mono-nix
+   ```
+3. Put your current user in `flake.nix` and prepare the hardware config. Go through the [before rebuilding](#before-rebuilding-options-b-and-c-check-this) list:
+   ```sh
+   nano flake.nix           # user = "your_user";
+   cp /etc/nixos/hardware-configuration.nix hosts/escritorio/
+   git add -A
+   git -c user.name=local -c user.email=local@localhost commit -qm "My machine"   # optional: silences the "Git tree is dirty" warning
+   ```
+4. Rebuild with **`boot`**, not `switch`. With `switch` the login manager would be swapped live and log you out halfway:
+   ```sh
+   sudo env NIX_CONFIG="experimental-features = nix-command flakes" nixos-rebuild boot --flake .#escritorio
+   reboot
+   ```
+5. Log in from SDDM with the **niri** session.
+
+What happens to what you already had:
+- **GNOME, Xfce or any desktop other than KDE:** they go away, along with their apps. Their settings in `~/.config` stay there and don't get in the way. You could keep GNOME by adding it to the flake, but alongside Plasma it tends to conflict.
+- **KDE Plasma:** kept as a fallback session, but plasma-manager applies the Mono Nix theme and overwrites your customization.
+- **Existing config files** (`~/.bashrc`, kitty…): home-manager renames them to `*.hm-backup` instead of failing.
+- **Disk space:** the old generation, with your previous desktop, stays on disk so you can roll back. Once everything works, free the space with `sudo nix-collect-garbage -d`.
+
+> `hardware-configuration.nix` is specific to each machine (disks, modules): always generate your own. While the repo's placeholder is still there, the build stops with a warning.
+> Flakes only see files added to git: `git add` anything new before rebuilding.
+> The `warning: Git tree ... is dirty` message only means there are uncommitted changes (your user and your hardware): it doesn't block anything. The commit in the previous step silences it. **Don't `git push`** that commit: your `hardware-configuration.nix` belongs to your machine only.
+
+## Included software
+
+Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix` and `home/`).
+
+**Desktop (niri session)**
+
+| Program | Purpose |
+|----------|----------|
+| niri | scrollable-tiling Wayland compositor (default session) |
+| Quickshell | bar, dock, launcher and quick panel (Wi-Fi, Bluetooth, volume…) |
+| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display, wallpaper, windows, mouse & keyboard, power |
+| KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
+| fuzzel | alternative app launcher |
+| mako | notifications |
+| swaybg · swayidle | wallpaper · turn the screen off after 15 min |
+| xwayland-satellite | X11 apps inside niri |
+| pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
+| polkit-kde-agent | admin password prompt |
+| KDE Plasma 6 | fallback session in SDDM |
+
+**Applications**
+
+| Program | Purpose |
+|----------|----------|
+| kitty | terminal (default) |
+| Brave · Firefox | web browsers |
+| Dolphin · Ark · Filelight | files · archives · disk usage |
+| Kate · vim · neovim · VS Code | editors (vim is the default) |
+| Obsidian | notes |
+| LibreOffice | office suite |
+| VLC · mpv · Spotify | video and music |
+| Vesktop | Discord |
+| KCalc · KDE Partition Manager | calculator · partitions |
+| KDE Connect | connect your phone |
+| Flatpak | for anything not in nixpkgs |
+
+**Terminal**
+
+| Program | Purpose |
+|----------|----------|
+| fetch · fastfetch | system info (fetch runs when a terminal opens) |
+| btop · htop | system monitor (btop with the Mono Nix theme) |
+| git · lazygit · gh | version control · TUI · GitHub CLI |
+| ripgrep · fd · fzf | search text · find files · fuzzy finder |
+| bat · eza · tree | colorful `cat` · better `ls` · directory tree |
+| zoxide | `z folder` to jump to directories |
+| tldr | quick command examples |
+| ncdu | disk usage |
+| wget · curl | downloads |
+| zip · unzip · p7zip | compress and extract |
+| wl-clipboard | `wl-copy` / `wl-paste` |
+| cava · cmatrix · peaclock | audio visualizer · Matrix effect · clock |
+
+**Hardware and development**
+
+| Program | Purpose |
+|----------|----------|
+| alsa-utils · pciutils · usbutils · lshw | sound · `lspci` · `lsusb` · hardware inventory |
+| powertop | power usage |
+| gcc · make | build C/C++ |
+| Python 3 (numpy, matplotlib) | scripts and plots |
+| Claude Code | coding assistant in the terminal |
+
+## Main shortcuts (niri)
+- `Super` (tap) / `Super+Space`: launcher · `Super+Enter`: terminal (kitty) · `Super+E`: files · `Super+B`: browser · `Super+Q`: close window
+- `Super+K`: show all shortcuts · `Super+Shift+E`: log out
+
+## Maintenance
+- Update everything: `nix flake update && sudo nixos-rebuild switch --flake .#escritorio`
+- Build without activating: `nixos-rebuild build --flake .#escritorio`
+- Go back to the previous generation: `sudo nixos-rebuild switch --rollback`
+- Flakes only see files added to git: `git add` anything new before rebuilding.
+
+## Regenerating the theme
+```sh
+python3 scripts/gen_wave.py            # wallpaper → copy to dotfiles/wallpapers/
+python3 scripts/gen_lock.py            # lock/SDDM background and GRUB images (writes to dotfiles/)
+python3 scripts/gen_panel_theme.py 14  # dock radius → copy ~/.local/share/plasma/desktoptheme/mononix to dotfiles/plasma-theme/
+```
