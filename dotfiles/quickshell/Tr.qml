@@ -46,6 +46,7 @@ Singleton {
         "Resultados": "Results",
         "Sin resultados": "No results",
         "Nada por aquí": "Nothing here",
+        "Salvapantallas": "Screensaver",
         "Cerrar sesión": "Log out",
         "Suspender": "Suspend",
         "Reiniciar": "Restart",

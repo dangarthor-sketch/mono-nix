@@ -270,12 +270,11 @@ in
       [ "$m" -eq 0 ] && exit 0
       # A los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
       exec ${pkgs.swayidle}/bin/swayidle -w \
-        timeout $((m * 60)) "mono-screensaver" \
-          resume "pkill -u $USER -f -- '[-]-class mono-screensaver'" \
+        timeout $((m * 60)) "mono-screensaver &" \
         timeout $(((m + 10) * 60)) "niri msg action power-off-monitors"
     '')
-    # Salvapantallas a mano: `mono-screensaver`. Se cierra con cualquier tecla
-    # (o al mover el ratón si lo lanzó swayidle); arrastrando se gira el logo.
+    # Salvapantallas: `mono-screensaver` (o el botón del lanzador). Se cierra al
+    # mover el ratón o tocar una tecla.
     (pkgs.writeShellScriptBin "mono-screensaver" ''
       pgrep -u "$USER" -f -- '[-]-class mono-screensaver' >/dev/null && exit 0
       # fetch dibuja en un lienzo fijo de 60x36 celdas: para que el logo ocupe
@@ -283,14 +282,22 @@ in
       h=$(niri msg -j focused-output 2>/dev/null | ${pkgs.jq}/bin/jq -r '.logical.height // empty')
       case "$h" in ""|*[!0-9]*) h=1080 ;; esac
       fs=$(${pkgs.gawk}/bin/awk -v h="$h" 'BEGIN{printf "%.1f", h / (38 * 1.62)}')
-      exec ${pkgs.kitty}/bin/kitty --class mono-screensaver --title "Salvapantallas" --start-as=fullscreen \
+      ${pkgs.kitty}/bin/kitty --class mono-screensaver --title "Salvapantallas" --start-as=fullscreen \
         -o background=#000000 -o background_opacity=1 -o window_padding_width=0 \
         -o font_size="$fs" -o confirm_os_window_close=0 -o cursor_blink_interval=0 \
         ${pkgs.bash}/bin/bash -c '
           printf "\033[?25l"
           sleep 0.3   # que kitty termine de ponerse a pantalla completa
           HOME=${screensaverHome} exec ${fetchPkg}/bin/fetch -l NixOS --no-info --size 1.5
-        '
+        ' &
+      kpid=$!
+      # Se quita al mover el ratón o tocar una tecla: un swayidle propio espera
+      # a 1 s sin actividad (para no saltar con el propio clic que lo lanzó) y,
+      # en cuanto vuelve a haber actividad, cierra la ventana.
+      ${pkgs.swayidle}/bin/swayidle timeout 1 true resume "kill $kpid" &
+      spid=$!
+      wait "$kpid"
+      kill "$spid" 2>/dev/null
     '')
   ];
 

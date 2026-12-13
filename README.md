@@ -182,7 +182,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
-| swaybg · swayidle | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`) y pantalla apagada 10 min después |
+| swaybg · swayidle | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador) y pantalla apagada 10 min después |
 | xwayland-satellite | apps X11 dentro de niri |
 | pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
 | polkit-kde-agent | ventana de contraseña de administrador |

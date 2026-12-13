@@ -541,6 +541,8 @@ PanelWindow {
                 PowerButton { icon: "\u{F0493}"; label: Tr.t("Ajustes")
                               onClicked: { Ui.launcherPage = "settings"; settingsPage.forceActiveFocus(); } }
                 Item { Layout.fillWidth: true }
+                PowerButton { icon: "\u{F313}"; label: Tr.t("Salvapantallas")
+                              onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["mono-screensaver"]); } }
                 PowerButton { icon: "\u{F0343}"; label: Tr.t("Cerrar sesión"); onClicked: menu.power("logout") }
                 PowerButton { icon: "\u{F04B2}"; label: Tr.t("Suspender"); onClicked: menu.power("suspend") }
                 PowerButton { icon: "\u{F0709}"; label: Tr.t("Reiniciar"); onClicked: menu.power("reboot") }
