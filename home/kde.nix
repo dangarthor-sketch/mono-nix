@@ -9,6 +9,7 @@ in
     "color-schemes/MonoNix.colors".source = "${dot}/color-schemes/MonoNix.colors";
     "plasma/desktoptheme/mononix".source = "${dot}/plasma-theme";
     "kwin/effects/mononixwindows".source = "${dot}/kwin-effect";
+    "plasma/plasmoids/org.mononix.rootdisk".source = "${dot}/plasmoid-rootdisk";
     "konsole/MonoNix.colorscheme".source = "${dot}/konsole/MonoNix.colorscheme";
     "konsole/MonoNix.profile".source = "${dot}/konsole/MonoNix.profile";
     "wallpapers/mononix-wave.png".source = "${dot}/wallpapers/wave-3840x2160.png";
@@ -117,18 +118,8 @@ in
               SensorColors."memory/physical/used" = "126,186,228";
             };
           }
-          {
-            name = "org.kde.plasma.systemmonitor.diskusage";
-            config = {
-              Appearance.chartFace = "org.kde.ksysguard.textonly";
-              Sensors = {
-                highPrioritySensorIds = ''["disk/all/usedPercent"]'';
-                totalSensors = ''["disk/all/usedPercent"]'';
-                lowPrioritySensorIds = ''[]'';
-              };
-              SensorColors."disk/all/usedPercent" = "126,186,228";
-            };
-          }
+          # % usado de / (plasmoide propio: ksystemstats no ve discos eMMC/SD)
+          "org.mononix.rootdisk"
           "org.kde.plasma.marginsseparator"
           {
             systemTray.items.hidden = [

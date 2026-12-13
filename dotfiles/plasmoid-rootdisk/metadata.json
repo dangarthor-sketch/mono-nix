@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "mono-nix" }],
+        "Description": "Porcentaje usado del sistema de archivos raíz (/)",
+        "Description[en]": "Used percentage of the root filesystem (/)",
+        "Icon": "drive-harddisk",
+        "Id": "org.mononix.rootdisk",
+        "License": "MIT",
+        "Name": "Disco usado (/)",
+        "Name[en]": "Disk used (/)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
