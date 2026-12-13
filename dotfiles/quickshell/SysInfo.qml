@@ -3,13 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Uso de CPU y RAM leyendo /proc cada 2 s
+// Uso de CPU, RAM (/proc) y disco (df /) cada 2 s
 Singleton {
     id: root
 
     property real cpu: 0         // %
     property real memUsed: 0     // GiB
     property real memTotal: 0    // GiB
+    property real disk: 0        // % usado de /
 
     property real lastIdle: 0
     property real lastTotal: 0
@@ -26,6 +27,8 @@ Singleton {
 
         let memT = 0, memA = 0;
         for (const l of lines) {
+            const d = l.match(/\s(\d+)%\s+\/$/);
+            if (d) disk = Number(d[1]);
             const m = l.match(/^(\w+):\s+(\d+)/);
             if (!m) continue;
             if (m[1] === "MemTotal") memT = Number(m[2]);
@@ -37,7 +40,7 @@ Singleton {
 
     Process {
         id: proc
-        command: ["sh", "-c", "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo"]
+        command: ["sh", "-c", "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; df -P / | tail -n1"]
         stdout: StdioCollector {
             id: collector
             onStreamFinished: root.parse(collector.text)

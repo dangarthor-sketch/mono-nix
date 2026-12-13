@@ -159,6 +159,10 @@ PanelWindow {
                 color: SysInfo.cpu > 80 ? Theme.red : Theme.fg
             }
             Label { text: " " + SysInfo.memUsed.toFixed(1) + "G" }
+            Label {
+                text: "󰋊 " + Math.round(SysInfo.disk) + "%"
+                color: SysInfo.disk > 90 ? Theme.red : Theme.fg
+            }
         }
 
         // Wifi: icono según señal + nombre de la red
