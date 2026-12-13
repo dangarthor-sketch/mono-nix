@@ -1,11 +1,24 @@
 # niri (compositor) + Quickshell (barra, dock y lanzador) con el rice Mono Nix.
 # Solo afecta a la sesión "niri"; la de Plasma sigue igual.
-{ config, pkgs, user, ... }:
+{ config, pkgs, user, inputs, ... }:
 let
   dot = ../dotfiles;
   wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
   polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
   font = "JetBrainsMono Nerd Font";
+
+  # Salvapantallas: el logo de NixOS girando en 3D con `fetch`, solo el logo,
+  # centrado. fetch solo lee ~/.config/fetch/config, así que se le da un HOME
+  # propio con esta config para no tocar la del fetch normal de la terminal.
+  fetchPkg = inputs.fetch.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  screensaverHome = pkgs.writeTextDir ".config/fetch/config" ''
+    v_alignment=center
+    h_alignment=center
+    spin=xy
+    speed=0.6
+    shading_mode=sextants
+    light=top-left
+  '';
 
   # Paleta Mono Nix
   bg = "0a0a0a";
@@ -113,6 +126,12 @@ in
     window-rule {
         match is-active=true app-id=r#"^(org\.kde\.dolphin|systemsettings|org\.kde\.kate|obsidian|code|Code)$"#
         opacity 0.92
+    }
+    // Salvapantallas (mono-screensaver): pantalla completa y opaco
+    window-rule {
+        match app-id="mono-screensaver"
+        open-fullscreen true
+        opacity 1.0
     }
     // Diálogos pequeños flotantes
     window-rule {
@@ -249,7 +268,29 @@ in
       case "$m" in ""|*[!0-9]*) m=15 ;; esac
       pkill -u "$USER" -x swayidle
       [ "$m" -eq 0 ] && exit 0
-      exec ${pkgs.swayidle}/bin/swayidle -w timeout $((m * 60)) "niri msg action power-off-monitors"
+      # A los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
+      exec ${pkgs.swayidle}/bin/swayidle -w \
+        timeout $((m * 60)) "mono-screensaver" \
+          resume "pkill -u $USER -f -- '[-]-class mono-screensaver'" \
+        timeout $(((m + 10) * 60)) "niri msg action power-off-monitors"
+    '')
+    # Salvapantallas a mano: `mono-screensaver`. Se cierra con cualquier tecla
+    # (o al mover el ratón si lo lanzó swayidle); arrastrando se gira el logo.
+    (pkgs.writeShellScriptBin "mono-screensaver" ''
+      pgrep -u "$USER" -f -- '[-]-class mono-screensaver' >/dev/null && exit 0
+      # fetch dibuja en un lienzo fijo de 60x36 celdas: para que el logo ocupe
+      # casi todo el alto se agranda la fuente según la altura de la pantalla.
+      h=$(niri msg -j focused-output 2>/dev/null | ${pkgs.jq}/bin/jq -r '.logical.height // empty')
+      case "$h" in ""|*[!0-9]*) h=1080 ;; esac
+      fs=$(${pkgs.gawk}/bin/awk -v h="$h" 'BEGIN{printf "%.1f", h / (38 * 1.62)}')
+      exec ${pkgs.kitty}/bin/kitty --class mono-screensaver --title "Salvapantallas" --start-as=fullscreen \
+        -o background=#000000 -o background_opacity=1 -o window_padding_width=0 \
+        -o font_size="$fs" -o confirm_os_window_close=0 -o cursor_blink_interval=0 \
+        ${pkgs.bash}/bin/bash -c '
+          printf "\033[?25l"
+          sleep 0.3   # que kitty termine de ponerse a pantalla completa
+          HOME=${screensaverHome} exec ${fetchPkg}/bin/fetch -l NixOS --no-info --size 1.5
+        '
     '')
   ];
 

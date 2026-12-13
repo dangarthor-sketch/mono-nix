@@ -16,6 +16,9 @@
 <tr>
 <td colspan="2"><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: bar with CPU, RAM and disk usage</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="screenshots/screensaver.gif" alt="Screensaver: NixOS logo spinning in 3D"><br><sub>Screensaver: the NixOS logo spinning in 3D with <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
+</tr>
 </table>
 
 A NixOS 26.11 configuration declared entirely in one flake: a **niri + Quickshell** session (bar, dock, launcher, Wi-Fi/Bluetooth/volume panel) with the **Mono Nix** theme (black/white + Nix blue), plus **KDE Plasma 6** as a second and fallback session in SDDM.
@@ -188,7 +191,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |
-| swaybg · swayidle | wallpaper · turn the screen off after 15 min |
+| swaybg · swayidle | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`), screen off 10 min later |
 | xwayland-satellite | X11 apps inside niri |
 | pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
 | polkit-kde-agent | admin password prompt |
