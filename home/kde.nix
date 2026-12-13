@@ -15,6 +15,27 @@ in
     "wallpapers/mononix-wave.png".source = "${dot}/wallpapers/wave-3840x2160.png";
   };
 
+  # ── Salvapantallas en KDE ───────────────────────────────
+  # niri arranca mono-idle él solo (niri.nix); en Plasma lo arranca este autostart.
+  xdg.configFile."autostart/mono-idle.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Mono Nix: salvapantallas por inactividad
+    Exec=mono-idle
+    OnlyShowIn=KDE;
+    NoDisplay=true
+  '';
+  # «Salvapantallas» en el menú de apps (Plasma, fuzzel y el lanzador de Quickshell)
+  xdg.desktopEntries.mono-screensaver = {
+    name = "Salvapantallas";
+    genericName = "Logo de NixOS girando en 3D";
+    comment = "Se quita al mover el ratón o tocar una tecla";
+    exec = "mono-screensaver";
+    icon = "nix-snowflake";
+    categories = [ "Utility" ];
+    settings.Keywords = "screensaver;salvapantallas;nixos;fetch;";
+  };
+
   programs.plasma = {
     enable = true;
 
@@ -44,6 +65,15 @@ in
         alwaysShowClock = true;
         showMediaControls = true;
       };
+    };
+
+    # ── Salvapantallas (mono-screensaver, ver niri.nix) ────
+    # Sale a los 5 min sin actividad (lo lanza mono-idle, autoarrancado abajo),
+    # antes del bloqueo de los 10 min. Sin oscurecer la pantalla, que si no
+    # el logo se vería apagado.
+    powerdevil = {
+      AC.dimDisplay.enable = false;
+      battery.dimDisplay.enable = false;
     };
 
     fonts.fixedWidth = {

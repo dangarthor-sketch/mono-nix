@@ -268,26 +268,37 @@ in
       case "$m" in ""|*[!0-9]*) m=15 ;; esac
       pkill -u "$USER" -f "bin/swayidle -w "   # solo el de inactividad, no el del salvapantallas
       [ "$m" -eq 0 ] && exit 0
-      # A los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
-      exec ${pkgs.swayidle}/bin/swayidle -w \
-        timeout $((m * 60)) "mono-screensaver &" \
-        timeout $(((m + 10) * 60)) "niri msg action power-off-monitors"
+      if [ -n "$NIRI_SOCKET" ]; then
+        # niri: a los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
+        exec ${pkgs.swayidle}/bin/swayidle -w \
+          timeout $((m * 60)) "mono-screensaver &" \
+          timeout $(((m + 10) * 60)) "niri msg action power-off-monitors"
+      else
+        # KDE: salvapantallas a los 5 min, antes del bloqueo (10 min, kde.nix);
+        # apagar la pantalla lo hace el propio Plasma (powerdevil).
+        [ "$m" -gt 5 ] && m=5
+        exec ${pkgs.swayidle}/bin/swayidle -w timeout $((m * 60)) "mono-screensaver &"
+      fi
     '')
-    # Salvapantallas: `mono-screensaver` (o el botón del lanzador). Se cierra al
-    # mover el ratón o tocar una tecla.
+    # Salvapantallas: `mono-screensaver`, el botón del lanzador (niri) o
+    # «Salvapantallas» en el menú de apps. Funciona en niri y en KDE.
+    # Se cierra al mover el ratón o tocar una tecla.
     (pkgs.writeShellScriptBin "mono-screensaver" ''
       pgrep -u "$USER" -f -- '[-]-class mono-screensaver' >/dev/null && exit 0
       # fetch dibuja en un lienzo fijo de 60x36 celdas: para que el logo ocupe
-      # casi todo el alto se agranda la fuente según la altura de la pantalla.
-      h=$(niri msg -j focused-output 2>/dev/null | ${pkgs.jq}/bin/jq -r '.logical.height // empty')
-      case "$h" in ""|*[!0-9]*) h=1080 ;; esac
-      fs=$(${pkgs.gawk}/bin/awk -v h="$h" 'BEGIN{printf "%.1f", h / (38 * 1.62)}')
+      # casi todo el alto, ya a pantalla completa se ajusta la letra hasta
+      # tener unas 33 filas (las filas van a la inversa del tamaño de letra).
       ${pkgs.kitty}/bin/kitty --class mono-screensaver --title "Salvapantallas" --start-as=fullscreen \
         -o background=#000000 -o background_opacity=1 -o window_padding_width=0 \
-        -o font_size="$fs" -o confirm_os_window_close=0 -o cursor_blink_interval=0 \
+        -o font_size=14 -o allow_remote_control=yes -o confirm_os_window_close=0 \
+        -o cursor_blink_interval=0 \
         ${pkgs.bash}/bin/bash -c '
           printf "\033[?25l"
-          sleep 0.3   # que kitty termine de ponerse a pantalla completa
+          sleep 0.4   # que kitty termine de ponerse a pantalla completa
+          rows=$(${pkgs.ncurses}/bin/tput lines)
+          fs=$(${pkgs.gawk}/bin/awk -v r="$rows" "BEGIN{printf \"%.1f\", 14 * r / 33}")
+          ${pkgs.kitty}/bin/kitten @ set-font-size "$fs" >/dev/null 2>&1
+          sleep 0.2
           HOME=${screensaverHome} exec ${fetchPkg}/bin/fetch -l NixOS --no-info --size 1.5
         ' &
       kpid=$!

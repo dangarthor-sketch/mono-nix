@@ -191,7 +191,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |
-| swaybg · swayidle | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`; also from a launcher button), screen off 10 min later |
+| swaybg · swayidle | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`; also from a launcher button or “Salvapantallas” in the app menu), screen off 10 min later; on KDE it starts after 5 min, before the lock screen |
 | xwayland-satellite | X11 apps inside niri |
 | pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
 | polkit-kde-agent | admin password prompt |
