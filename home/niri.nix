@@ -266,7 +266,7 @@ in
     (pkgs.writeShellScriptBin "mono-idle" ''
       m=$(cat "$HOME/.config/mono-nix/idle-minutes" 2>/dev/null)
       case "$m" in ""|*[!0-9]*) m=15 ;; esac
-      pkill -u "$USER" -x swayidle
+      pkill -u "$USER" -f "bin/swayidle -w "   # solo el de inactividad, no el del salvapantallas
       [ "$m" -eq 0 ] && exit 0
       # A los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
       exec ${pkgs.swayidle}/bin/swayidle -w \
