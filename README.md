@@ -6,15 +6,20 @@
 
 <table>
 <tr>
-<td><img src="screenshots/launcher.png" alt="Lanzador de apps"><br><sub>Lanzador de apps (ofimática ArtCraft)</sub></td>
-<td><img src="screenshots/settings.png" alt="Panel de Ajustes"><br><sub>Panel de Ajustes</sub></td>
+<td><img src="screenshots/launcher.png" alt="Lanzador de apps"><br><sub>Lanzador: saludo, favoritos, apps recientes y calculadora en el buscador</sub></td>
+<td><img src="screenshots/settings.png" alt="Ajustes: Programas"><br><sub>Ajustes → Programas: cuánto ocupa cada uno y quitarlo</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Barra con CPU, RAM y % de disco (cada uno con su desplegable: gráfica, núcleos, procesos, discos); menús de sonido, wifi y Bluetooth</sub></td>
+<td><img src="screenshots/storage.png" alt="Ajustes: Almacenamiento"><br><sub>Ajustes → Almacenamiento: qué ocupa cada carpeta</sub></td>
+<td><img src="screenshots/wallpapers.png" alt="Fondos de pantalla"><br><sub>Botón junto al reloj: fondos de pantalla, también animados (vídeo/GIF)</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/cpu.png" alt="Desplegable de CPU"><br><sub>CPU, RAM y disco en la barra: cada uno abre su desplegable con gráfica y procesos</sub></td>
+<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Menús de sonido, wifi y Bluetooth</sub></td>
+</tr>
+<tr>
 <td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
-</tr>
-<tr>
-<td colspan="2"><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix: barra con CPU, RAM y % de disco</sub></td>
+<td><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Salvapantallas: logo de NixOS girando en 3D"><br><sub>Salvapantallas: el logo de NixOS girando en 3D con <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
@@ -178,7 +183,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 |----------|----------|
 | niri | compositor Wayland de columnas desplazables (sesión por defecto en SDDM, pensada para portátil) |
 | Quickshell | barra, dock, lanzador y panel rápido (wifi, bluetooth, volumen…) |
-| Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla, fondo, ventanas, ratón y teclado, energía, **programas** (tamaño de cada uno y quitarlos) y **almacenamiento** (qué ocupa cada carpeta, papelera, versiones antiguas de Nix) |
+| Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla (con **luz nocturna**), fondo, ventanas, ratón y teclado, **notificaciones** (no molestar), **barra y reloj**, energía, **programas** (tamaño de cada uno y quitarlos) y **almacenamiento** (qué ocupa cada carpeta, papelera, versiones antiguas de Nix); en Sistema, actualizar el sistema |
 | Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |

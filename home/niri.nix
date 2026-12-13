@@ -262,8 +262,8 @@ in
     (pkgs.writeShellScriptBin "mono-wallpaper" ''
       f=$(cat "$HOME/.config/mono-nix/wallpaper" 2>/dev/null)
       [ -f "$f" ] || f="${wallpaper}"
-      pkill -u "$USER" -f -- '/bin/[.]?swaybg'   # en Nix se llama .swaybg-wrapped
-      pkill -u "$USER" -f -- '/bin/[.]?mpvpaper' # en Nix el proceso se llama .mpvpaper-wrapped
+      pkill -u "$USER" '^[.]?swaybg'     # en Nix el proceso se llama .swaybg-wrapped
+      pkill -u "$USER" '^[.]?mpvpaper'   # y este .mpvpaper-wrapped
       case "$(printf '%s' "$f" | tr 'A-Z' 'a-z')" in
         *.mp4|*.webm|*.mkv|*.mov|*.avi|*.gif)
           exec ${pkgs.mpvpaper}/bin/mpvpaper -p -o "no-audio loop panscan=1.0 hwdec=auto" '*' "$f" ;;

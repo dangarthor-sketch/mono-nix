@@ -6,15 +6,20 @@
 
 <table>
 <tr>
-<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>App launcher (ArtCraft office suite)</sub></td>
-<td><img src="screenshots/en/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
+<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>Launcher: greeting, favorites, recent apps and a calculator in the search box</sub></td>
+<td><img src="screenshots/en/settings.png" alt="Settings: Programs"><br><sub>Settings → Programs: how much each one takes, and remove it</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar with CPU, RAM and disk usage (each one opens a menu: graph, cores, processes, disks); sound, Wi-Fi and Bluetooth menus</sub></td>
-<td><img src="screenshots/en/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
+<td><img src="screenshots/en/storage.png" alt="Settings: Storage"><br><sub>Settings → Storage: what each folder takes</sub></td>
+<td><img src="screenshots/en/wallpapers.png" alt="Wallpapers"><br><sub>Button next to the clock: wallpapers, animated ones too (video/GIF)</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: bar with CPU, RAM and disk usage</sub></td>
+<td><img src="screenshots/en/cpu.png" alt="CPU menu"><br><sub>CPU, RAM and disk in the bar: each one opens a menu with a graph and processes</sub></td>
+<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Sound, Wi-Fi and Bluetooth menus</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/en/windows.png" alt="Tiled windows with niri"><br><sub>Windows in columns with niri</sub></td>
+<td><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Screensaver: NixOS logo spinning in 3D"><br><sub>Screensaver: the NixOS logo spinning in 3D with <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
@@ -187,7 +192,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 |----------|----------|
 | niri | scrollable-tiling Wayland compositor (default session in SDDM, meant for laptops) |
 | Quickshell | bar, dock, launcher and quick panel (Wi-Fi, Bluetooth, volume…) |
-| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display, wallpaper, windows, mouse & keyboard, power, **programs** (size of each one, remove them) and **storage** (what each folder takes, trash, old Nix versions) |
+| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display (with **night light**), wallpaper, windows, mouse & keyboard, **notifications** (do not disturb), **bar & clock**, power, **programs** (size of each one, remove them) and **storage** (what each folder takes, trash, old Nix versions); in System, update the system |
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |

@@ -40,7 +40,8 @@ Singleton {
         function open(name: string): void {
             const s = Quickshell.screens[0];
             popupScreen = s.name;
-            popupX = s.width - 200;
+            // el de fondos sale bajo su botón (junto al reloj); el resto, a la derecha
+            popupX = name === "wall" ? s.width / 2 - 70 : s.width - 200;
             popup = name;
         }
         function close(): void { popup = ""; }
