@@ -47,7 +47,8 @@
     in
     {
       nixosConfigurations = {
-        escritorio = mkHost "escritorio";  # PC de escritorio con teclado normal (F1–F12 estándar)
+        escritorio   = mkHost "escritorio";    # PC de escritorio con teclado normal (F1–F12 estándar)
+        gigabyte-a16 = mkHost "gigabyte-a16";  # portátil GIGABYTE A16: Ryzen + RTX 5070 (PRIME)
       };
     };
 }

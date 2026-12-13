@@ -49,7 +49,9 @@ flake.nix                    entradas (nixpkgs fijado, home-manager, plasma-mana
 modules/common.nix           paquetes, idioma, sonido, usuario, Nix, fuentes…
 modules/niri.nix             sesión niri + Quickshell y los servicios que usa la barra
 modules/boot-theme.nix       GRUB con tema Mono Nix y fondo/fuente de SDDM
+modules/gpu.nix              drivers de gráfica: AMD, Intel, NVIDIA o híbrida PRIME (mono.gpu.driver)
 hosts/escritorio/            configuración del equipo + hardware-configuration.nix (marcador)
+hosts/gigabyte-a16/          portátil Ryzen + RTX 5070 con PRIME offload (rellena los Bus ID)
 home/                        home-manager: shell, niri, KDE
 dotfiles/                    Quickshell, tema, colores, fondos, Konsole, kitty, btop…
 scripts/                     generadores del fondo y del tema

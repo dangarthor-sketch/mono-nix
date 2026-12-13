@@ -7,6 +7,7 @@
     ./boot-theme.nix   # GRUB + SDDM con el tema Mono Nix
     ./niri.nix         # sesión niri + Quickshell
     ./artcraft.nix     # ofimática ArtCraft: Word, Grid, Deck, Pdf y DesignCraft
+    ./gpu.nix          # drivers de gráfica (cada host elige con mono.gpu.driver)
   ];
 
   # Cargador de arranque: GRUB EFI (configurado en modules/boot-theme.nix)
