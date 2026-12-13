@@ -6,11 +6,11 @@
 
 <table>
 <tr>
-<td><img src="screenshots/launcher.png" alt="Lanzador de apps"><br><sub>Lanzador de apps</sub></td>
+<td><img src="screenshots/launcher.png" alt="Lanzador de apps"><br><sub>Lanzador de apps (ofimática ArtCraft)</sub></td>
 <td><img src="screenshots/settings.png" alt="Panel de Ajustes"><br><sub>Panel de Ajustes</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Menús de la barra (sonido, wifi, Bluetooth)</sub></td>
+<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Barra con CPU, RAM y % de disco; menús de sonido, wifi y Bluetooth</sub></td>
 <td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
 </tr>
 </table>

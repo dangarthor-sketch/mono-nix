@@ -6,11 +6,11 @@
 
 <table>
 <tr>
-<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>App launcher</sub></td>
+<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>App launcher (ArtCraft office suite)</sub></td>
 <td><img src="screenshots/en/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar menus (sound, Wi-Fi, Bluetooth)</sub></td>
+<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar with CPU, RAM and disk usage; sound, Wi-Fi and Bluetooth menus</sub></td>
 <td><img src="screenshots/en/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
 </tr>
 </table>
