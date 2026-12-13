@@ -262,6 +262,8 @@ Singleton {
         "Pon vídeos (MP4, WebM…) o GIF en ~/Vídeos/Fondos. Van sin sonido y en bucle; gastan algo de procesador y batería.": "Put videos (MP4, WebM…) or GIFs in ~/Vídeos/Fondos. They play muted and looped; they use some CPU and battery.",
         "Pon imágenes en ~/Imágenes/Fondos.": "Put images in ~/Imágenes/Fondos.",
         "Abrir carpeta": "Open folder",
+        "Copiar": "Copy",
+        "También con el teclado · Intro = resultado · Esc = salir": "Keyboard works too · Enter = result · Esc = exit",
         "Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos y vídeos o GIF (fondos animados) en ~/Vídeos/Fondos. También puedes cambiarlo con el botón junto al reloj.": "To add more wallpapers, copy images to ~/Imágenes/Fondos and videos or GIFs (animated wallpapers) to ~/Vídeos/Fondos. You can also change it with the button next to the clock."
     })
 }

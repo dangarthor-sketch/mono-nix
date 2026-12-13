@@ -30,6 +30,13 @@ PanelWindow {
         function open(): void { Ui.launcherOpen = true; }
         function close(): void { Ui.launcherOpen = false; }
         function settings(): void { Ui.openSettings(); }
+        // qs ipc call launcher calculator → abre el lanzador en modo calculadora
+        function calculator(): void {
+            Ui.launcherPage = "apps";
+            Ui.launcherOpen = true;
+            menu.calcMode = true;
+            search.text = "";
+        }
     }
 
     // ── Datos ──
@@ -150,6 +157,16 @@ PanelWindow {
         e.execute();
     }
 
+    // Modo calculadora (botón del pie): teclado en pantalla en vez de las apps
+    property bool calcMode: false
+    function calcKey(k) {
+        if (k === "C") search.text = "";
+        else if (k === "⌫") search.text = search.text.slice(0, -1);
+        else if (k === "=") { if (calc !== "") search.text = calc; }
+        else search.text += (k === "−" ? "-" : k);
+        search.forceActiveFocus();
+    }
+
     function copyCalc() {
         Quickshell.execDetached(["wl-copy", calc]);
         Ui.launcherOpen = false;
@@ -164,6 +181,7 @@ PanelWindow {
     onVisibleChanged: {
         if (visible) {
             search.text = "";
+            calcMode = false;
             if (Ui.launcherPage === "settings") settingsPage.forceActiveFocus();
             category = "fav";
             grid.currentIndex = 0;
@@ -331,12 +349,14 @@ PanelWindow {
                                 const v = menu.view;
                                 switch (event.key) {
                                 case Qt.Key_Escape:
+                                    if (menu.calcMode) { menu.calcMode = false; search.text = ""; break; }
                                     if (search.text !== "") search.text = "";
                                     else Ui.launcherOpen = false;
                                     break;
                                 case Qt.Key_Return:
                                 case Qt.Key_Enter:
-                                    if (menu.calc !== "" && menu.results.length === 0) menu.copyCalc();
+                                    if (menu.calcMode) menu.calcKey("=");
+                                    else if (menu.calc !== "" && menu.results.length === 0) menu.copyCalc();
                                     else menu.launch(menu.results[v.currentIndex]);
                                     break;
                                 case Qt.Key_Down:
@@ -358,6 +378,7 @@ PanelWindow {
                                     const n = menu.categories.length;
                                     const d = event.key === Qt.Key_Tab ? 1 : -1;
                                     search.text = "";
+                                    menu.calcMode = false;
                                     menu.category = menu.categories[(i + d + n) % n].key;
                                     break;
                                 }
@@ -424,7 +445,7 @@ PanelWindow {
                     delegate: Rectangle {
                         id: catItem
                         required property var modelData
-                        readonly property bool selected: menu.query === "" && menu.category === modelData.key
+                        readonly property bool selected: !menu.calcMode && menu.query === "" && menu.category === modelData.key
                         width: cats.width - 16
                         x: 8
                         height: 36
@@ -461,7 +482,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { search.text = ""; menu.category = catItem.modelData.key; search.forceActiveFocus(); }
+                            onClicked: { search.text = ""; menu.calcMode = false; menu.category = catItem.modelData.key; search.forceActiveFocus(); }
                         }
                     }
                 }
@@ -475,7 +496,7 @@ PanelWindow {
                     Text {
                         id: sectionTitle
                         anchors { left: parent.left; top: parent.top; leftMargin: 18; topMargin: 14 }
-                        text: menu.calc !== "" && menu.results.length === 0 ? Tr.t("Calculadora")
+                        text: menu.calcMode || (menu.calc !== "" && menu.results.length === 0) ? Tr.t("Calculadora")
                             : menu.query !== "" ? Tr.t("Resultados")
                             : (menu.categoryDefs.find(c => c.key === menu.category) || {}).name || ""
                         color: Theme.dim
@@ -487,7 +508,7 @@ PanelWindow {
                     // Favoritos: cuadrícula de iconos
                     GridView {
                         id: grid
-                        visible: menu.gridMode
+                        visible: menu.gridMode && !menu.calcMode
                         anchors { fill: parent; topMargin: 40; leftMargin: 10; rightMargin: 10
                                   bottomMargin: recentStrip.visible ? recentStrip.height + 16 : 8 }
                         clip: true
@@ -542,7 +563,7 @@ PanelWindow {
                     // Categorías y búsqueda: lista con nombre y descripción
                     ListView {
                         id: list
-                        visible: !menu.gridMode
+                        visible: !menu.gridMode && !menu.calcMode
                         anchors { fill: parent; topMargin: 40; leftMargin: 8; rightMargin: 8; bottomMargin: 8 }
                         clip: true
                         model: menu.gridMode ? [] : menu.results
@@ -601,7 +622,7 @@ PanelWindow {
                     // Recientes (debajo de favoritos)
                     Item {
                         id: recentStrip
-                        visible: menu.gridMode && menu.recents.length > 0
+                        visible: menu.gridMode && !menu.calcMode && menu.recents.length > 0
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 }
                         height: 92
                         Text {
@@ -660,9 +681,108 @@ PanelWindow {
                         }
                     }
 
+                    // ── Calculadora (botón del pie) ──
+                    ColumnLayout {
+                        visible: menu.calcMode
+                        anchors { fill: parent; topMargin: 40; leftMargin: 18; rightMargin: 18; bottomMargin: 14 }
+                        spacing: 10
+
+                        // Pantalla: lo escrito y el resultado
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 92
+                            radius: 14
+                            color: "#1a7ebae4"
+                            border.color: "#557ebae4"
+                            ColumnLayout {
+                                anchors { fill: parent; leftMargin: 16; rightMargin: 16; topMargin: 10; bottomMargin: 10 }
+                                spacing: 2
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignRight
+                                    elide: Text.ElideLeft
+                                    text: search.text === "" ? "0" : search.text
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 16
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        visible: menu.calc !== ""
+                                        text: Tr.t("Copiar")
+                                        color: copyMa.containsMouse ? Theme.fg : Theme.nix
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.fontSize + 1
+                                        MouseArea { id: copyMa; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.copyCalc() }
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignRight
+                                        elide: Text.ElideLeft
+                                        text: menu.calc !== "" ? "= " + menu.calc : ""
+                                        color: Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 28
+                                        font.bold: true
+                                    }
+                                }
+                            }
+                        }
+
+                        // Teclado
+                        GridLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            columns: 4
+                            rowSpacing: 8
+                            columnSpacing: 8
+                            Repeater {
+                                model: ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ",", "⌫", "="]
+                                delegate: Rectangle {
+                                    id: key
+                                    required property string modelData
+                                    readonly property bool op: "÷×−+()".indexOf(modelData) >= 0
+                                    readonly property bool eq: modelData === "="
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 12
+                                    color: keyMa.pressed ? Theme.nixDark
+                                         : eq ? (keyMa.containsMouse ? "#6b8fd6" : Theme.nixDark)
+                                         : keyMa.containsMouse ? "#24282e" : Theme.surface
+                                    border.color: eq ? Theme.nix : Theme.line
+                                    Behavior on color { ColorAnimation { duration: 90 } }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: key.modelData
+                                        color: key.eq ? Theme.fg : key.op ? Theme.nix : key.modelData === "C" ? Theme.red : Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 20
+                                        font.bold: key.op || key.eq
+                                    }
+                                    MouseArea {
+                                        id: keyMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: menu.calcKey(key.modelData)
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: Tr.t("También con el teclado · Intro = resultado · Esc = salir")
+                            color: Theme.faint
+                            font.family: Theme.font
+                            font.pixelSize: Theme.fontSize
+                        }
+                    }
+
                     // Calculadora: resultado de lo escrito (Intro = copiar)
                     Rectangle {
-                        visible: menu.calc !== "" && menu.results.length === 0
+                        visible: !menu.calcMode && menu.calc !== "" && menu.results.length === 0
                         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 44; leftMargin: 16; rightMargin: 16 }
                         height: 84
                         radius: 14
@@ -697,7 +817,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        visible: menu.results.length === 0 && menu.calc === ""
+                        visible: !menu.calcMode && menu.results.length === 0 && menu.calc === ""
                         text: menu.query !== "" ? Tr.t("Sin resultados") : Tr.t("Nada por aquí")
                         color: Theme.dim
                         font.family: Theme.font
@@ -717,6 +837,13 @@ PanelWindow {
 
                 PowerButton { icon: "\u{F0493}"; label: Tr.t("Ajustes")
                               onClicked: { Ui.launcherPage = "settings"; settingsPage.forceActiveFocus(); } }
+                PowerButton { icon: "\u{F00EC}"; label: Tr.t("Calculadora")
+                              onClicked: {
+                                  Ui.launcherPage = "apps";
+                                  menu.calcMode = !menu.calcMode;
+                                  search.text = "";
+                                  search.forceActiveFocus();
+                              } }
                 Item { Layout.fillWidth: true }
                 PowerButton { icon: "\u{F313}"; label: Tr.t("Salvapantallas")
                               onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["mono-screensaver"]); } }
