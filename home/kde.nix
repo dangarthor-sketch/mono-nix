@@ -117,6 +117,18 @@ in
               SensorColors."memory/physical/used" = "126,186,228";
             };
           }
+          {
+            name = "org.kde.plasma.systemmonitor.diskusage";
+            config = {
+              Appearance.chartFace = "org.kde.ksysguard.textonly";
+              Sensors = {
+                highPrioritySensorIds = ''["disk/all/usedPercent"]'';
+                totalSensors = ''["disk/all/usedPercent"]'';
+                lowPrioritySensorIds = ''[]'';
+              };
+              SensorColors."disk/all/usedPercent" = "126,186,228";
+            };
+          }
           "org.kde.plasma.marginsseparator"
           {
             systemTray.items.hidden = [
