@@ -23,10 +23,24 @@ Item {
         { key: "look",    name: Tr.t("Apariencia"),icon: "󰏘" },
         { key: "input",   name: Tr.t("Ratón y teclado"),icon: "󰌌" },
         { key: "power",   name: Tr.t("Energía"),icon: "󰂄" },
+        { key: "apps",    name: Tr.t("Programas"),icon: "󰏗" },
+        { key: "storage", name: Tr.t("Almacenamiento"),icon: "󰋊" },
         { key: "about",   name: Tr.t("Sistema"),icon: "󱄅" }
     ]
 
     readonly property bool active: visible
+
+    // Ui.openSettings("storage") desde la barra: ir a esa sección
+    function takeSection() {
+        if (Ui.settingsSection === "") return;
+        section = Ui.settingsSection;
+        Ui.settingsSection = "";
+        body.contentY = 0;
+    }
+    Connections { target: Ui; function onSettingsSectionChanged() { page.takeSection(); } }
+    Component.onCompleted: takeSection()
+
+    readonly property string appsScript: Quickshell.shellPath("scripts/mono-apps.sh")
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
 
@@ -228,6 +242,66 @@ Item {
     }
 
     component Sep: Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.line }
+
+    // Barra fina de proporción (tamaños)
+    component SizeBar: Rectangle {
+        property real frac: 0
+        property bool warn: false        // rojo si pasa del 90 % (discos)
+        property color barColor: Theme.nix
+        implicitHeight: 4
+        radius: 2
+        color: Theme.faint
+        Rectangle {
+            width: parent.width * Math.max(0.01, Math.min(1, parent.frac))
+            height: parent.height
+            radius: 2
+            color: parent.warn && parent.frac > 0.9 ? Theme.red : parent.barColor
+        }
+    }
+
+    // Uso de un disco: nombre, "x de y" y barra
+    component DiskMeter: ColumnLayout {
+        id: dm
+        property string text
+        property string value
+        property real frac: 0
+        Layout.fillWidth: true
+        spacing: 4
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: dm.text; Layout.fillWidth: true; elide: Text.ElideRight }
+            Label { text: dm.value; color: Theme.dim; font.pixelSize: Theme.fontSize }
+        }
+        SizeBar { Layout.fillWidth: true; implicitHeight: 8; radius: 4; frac: dm.frac; warn: true }
+    }
+
+    component SearchField: Rectangle {
+        id: sf
+        property alias text: sfInput.text
+        property string placeholder
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 8
+        color: Theme.surface
+        border.color: sfInput.activeFocus ? Theme.nixDark : Theme.line
+        TextInput {
+            id: sfInput
+            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+            verticalAlignment: TextInput.AlignVCenter
+            color: Theme.fg
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize + 2
+            clip: true
+            Keys.onEscapePressed: event => { if (text !== "") { text = ""; event.accepted = true; } else event.accepted = false; }
+            Text {
+                visible: parent.text === ""
+                text: sf.placeholder
+                color: Theme.faint
+                font: parent.font
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
 
     // ── Diseño: secciones a la izquierda, contenido a la derecha ──
     RowLayout {
@@ -831,6 +905,472 @@ Item {
                         onPicked: v => PowerProfiles.profile = v
                     }
                     Hint { text: Tr.t("Ahorro alarga la batería; Rendimiento da más potencia y gasta más.") }
+                }
+
+                // ════════ Programas ════════
+                ColumnLayout {
+                    id: apps
+                    visible: page.section === "apps"
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    property var all: []          // filas de mono-apps.sh list
+                    property var pending: []      // quitados de la configuración, falta aplicar
+                    property bool loading: false
+                    property string filter: "apps"   // "apps" (con icono en el menú) o "all"
+                    property string sort: "size"
+                    property string open: ""         // fila desplegada (ruta del paquete)
+                    property string message: ""
+                    property string confirm: ""      // fila a la que se le ha pulsado "Quitar" una vez
+
+                    readonly property var shown: {
+                        const q = search.text.trim().toLowerCase();
+                        let l = all.filter(a => (filter === "all" || a.desktop !== "" || a.kind === "flatpak")
+                                             && (q === "" || a.name.toLowerCase().indexOf(q) >= 0 || a.pname.toLowerCase().indexOf(q) >= 0));
+                        if (sort === "size") l.sort((a, b) => b.uniq - a.uniq);
+                        else l.sort((a, b) => a.name.localeCompare(b.name));
+                        return l;
+                    }
+                    readonly property real maxSize: all.reduce((m, a) => Math.max(m, a.uniq), 1)
+
+                    readonly property bool want: visible && page.active
+                    onWantChanged: if (want) reload()
+                    function reload() {
+                        if (!listProc.running) { loading = true; listProc.running = true; }
+                        pendProc.running = true;
+                    }
+
+                    // tipo  ruta  paquete  nombre  icono  propio  liberaría  quitable  escritorio
+                    Process {
+                        id: listProc
+                        command: ["sh", page.appsScript, "list"]
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                apps.all = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
+                                    const f = l.split("\t");
+                                    return { kind: f[0], path: f[1], pname: f[2], name: f[3], icon: f[4],
+                                             own: Number(f[5]), uniq: Number(f[6]), rem: f[7] || "", desktop: f[8] || "" };
+                                });
+                                apps.loading = false;
+                            }
+                        }
+                    }
+                    Process {
+                        id: pendProc
+                        command: ["sh", page.appsScript, "pending"]
+                        stdout: StdioCollector { onStreamFinished: apps.pending = text.split("\n").filter(x => x !== "") }
+                    }
+                    Process {
+                        id: actProc
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                const t = text.trim();
+                                apps.message = t.startsWith("ERROR") ? t.replace(/^ERROR\s*/, "") : "";
+                                apps.confirm = "";
+                                apps.reload();
+                            }
+                        }
+                    }
+                    function run(args) { actProc.command = ["sh", page.appsScript].concat(args); actProc.running = true; }
+
+                    // Dónde está y si se puede quitar
+                    function info(a) {
+                        if (a.kind === "flatpak") return { can: true, where: Tr.t("Instalado con Flatpak") };
+                        if (a.kind === "profile") return { can: true, where: Tr.t("Instalado con nix profile") };
+                        if (a.rem === "system") return { can: false, where: Tr.t("Es parte del escritorio Mono Nix (niri, barra, ajustes…)") };
+                        if (a.rem === "multi") return { can: false, where: Tr.t("Aparece en varias listas de la configuración: quítalo a mano") };
+                        if (a.rem === "") return { can: false, where: Tr.t("Viene con el sistema (NixOS o KDE Plasma)") };
+                        const m = a.rem.match(/^(.*):(\d+):([^:]+)$/);
+                        const file = m[1].replace(/^.*\/(modules|home|hosts)\//, "$1/");
+                        return { can: true, file: m[1], line: m[2], token: m[3],
+                                 where: Tr.t("En tu configuración: %1, línea %2").arg(file).arg(m[2]) };
+                    }
+                    function isPending(a) {
+                        const i = info(a);
+                        return i.token !== undefined && pending.indexOf(i.token) >= 0;
+                    }
+                    function remove(a) {
+                        const i = info(a);
+                        if (a.kind === "flatpak") run(["flatpak-remove", a.path, a.rem || "system"]);
+                        else if (a.kind === "profile") run(["profile-remove", a.path]);
+                        else run(["remove", i.file, i.line, i.token]);
+                    }
+
+                    Hint { text: Tr.t("Todo lo instalado en este equipo y cuánto espacio liberarías al quitarlo. Lo que está en tu configuración se quita del archivo .nix y se aplica al pulsar «Aplicar cambios».") }
+
+                    // Cambios pendientes
+                    Rectangle {
+                        visible: apps.pending.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: pendCol.implicitHeight + 20
+                        radius: 10
+                        color: "#14" + String(Theme.nix).slice(1)
+                        border.color: Theme.nixDark
+                        ColumnLayout {
+                            id: pendCol
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                            spacing: 8
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: Tr.t("Para quitar: %1").arg(apps.pending.join(", "))
+                            }
+                            Hint { text: Tr.t("Se abrirá una terminal que te pedirá la contraseña. Tarda un poco.") }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Button {
+                                    text: Tr.t("Aplicar cambios")
+                                    onClicked: {
+                                        Ui.launcherOpen = false;
+                                        Quickshell.execDetached(["kitty", "--title", Tr.t("Aplicar cambios"), "-e", "sh", page.appsScript, "apply"]);
+                                    }
+                                }
+                                Button { text: Tr.t("Deshacer el último"); onClicked: apps.run(["undo"]) }
+                            }
+                        }
+                    }
+                    Hint { visible: apps.message !== ""; text: apps.message; color: Theme.red }
+
+                    SearchField { id: search; placeholder: Tr.t("Buscar programa…") }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Choice {
+                            Layout.fillWidth: false
+                            options: [{ label: Tr.t("Aplicaciones"), value: "apps" }, { label: Tr.t("Todo"), value: "all" }]
+                            current: apps.filter
+                            onPicked: v => apps.filter = v
+                        }
+                        Item { Layout.fillWidth: true }
+                        Choice {
+                            Layout.fillWidth: false
+                            options: [{ label: Tr.t("Por tamaño"), value: "size" }, { label: Tr.t("Por nombre"), value: "name" }]
+                            current: apps.sort
+                            onPicked: v => apps.sort = v
+                        }
+                    }
+                    Hint {
+                        text: apps.loading && apps.all.length === 0
+                            ? Tr.t("Calculando tamaños… la primera vez tarda unos segundos.")
+                            : Tr.t("%1 programas").arg(apps.shown.length)
+                    }
+
+                    Repeater {
+                        model: apps.shown
+                        delegate: Rectangle {
+                            id: appRow
+                            required property var modelData
+                            readonly property var a: modelData
+                            readonly property bool expanded: apps.open === a.path
+                            readonly property var inf: apps.info(a)
+                            readonly property bool pend: apps.isPending(a)
+                            Layout.fillWidth: true
+                            implicitHeight: appCol.implicitHeight + 12
+                            radius: 8
+                            color: expanded ? Theme.surface : appMa.containsMouse ? "#121212" : "transparent"
+                            border.color: expanded ? Theme.line : "transparent"
+
+                            MouseArea {
+                                id: appMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { apps.open = appRow.expanded ? "" : appRow.a.path; apps.confirm = ""; }
+                            }
+
+                            ColumnLayout {
+                                id: appCol
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 8; rightMargin: 8 }
+                                spacing: 6
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Item {
+                                        implicitWidth: 24; implicitHeight: 24
+                                        IconImage {
+                                            id: appIcon
+                                            anchors.fill: parent
+                                            visible: appRow.a.icon !== ""
+                                            asynchronous: true
+                                            source: appRow.a.icon === "" ? "" : appRow.a.icon.startsWith("/")
+                                                ? "file://" + appRow.a.icon : Quickshell.iconPath(appRow.a.icon, "application-x-executable")
+                                        }
+                                        Label { anchors.centerIn: parent; visible: appRow.a.icon === ""; text: "󰏗"; color: Theme.dim; font.pixelSize: 18 }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Label {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                            text: appRow.a.name
+                                            color: appRow.pend ? Theme.dim : Theme.fg
+                                            font.strikeout: appRow.pend
+                                        }
+                                        SizeBar { Layout.fillWidth: true; frac: appRow.a.uniq / apps.maxSize }
+                                    }
+                                    Label {
+                                        text: appRow.pend ? Tr.t("se quitará") : SysInfo.fmt(appRow.a.uniq)
+                                        color: Theme.dim
+                                        font.pixelSize: Theme.fontSize + 1
+                                        Layout.preferredWidth: 72
+                                        horizontalAlignment: Text.AlignRight
+                                    }
+                                    Label { text: appRow.expanded ? "󰅃" : "󰅀"; color: Theme.faint }
+                                }
+
+                                // Desplegable con el detalle
+                                ColumnLayout {
+                                    visible: appRow.expanded
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 34
+                                    spacing: 4
+                                    Hint {
+                                        text: (appRow.a.kind === "flatpak" ? Tr.t("Ocupa %1").arg(SysInfo.fmt(appRow.a.own))
+                                              : Tr.t("Paquete: %1 · Ocupa %2 · Al quitarlo liberarías unos %3")
+                                                  .arg(appRow.a.pname).arg(SysInfo.fmt(appRow.a.own)).arg(SysInfo.fmt(appRow.a.uniq)))
+                                    }
+                                    Hint { text: appRow.inf.where }
+                                    Hint {
+                                        visible: appRow.a.kind === "nix" && appRow.inf.can && appRow.a.uniq < appRow.a.own * 0.2 && appRow.a.own > 0
+                                        text: Tr.t("Comparte casi todo con otros programas: quitarlo libera poco.")
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        Layout.topMargin: 2
+                                        spacing: 8
+                                        Button {
+                                            visible: appRow.inf.can && !appRow.pend
+                                            text: apps.confirm === appRow.a.path ? Tr.t("¿Seguro? Pulsa otra vez") : Tr.t("Quitar")
+                                            onClicked: {
+                                                if (apps.confirm === appRow.a.path) apps.remove(appRow.a);
+                                                else apps.confirm = appRow.a.path;
+                                            }
+                                        }
+                                        Button {
+                                            visible: appRow.a.desktop !== "" && appRow.a.kind !== "flatpak"
+                                            text: Tr.t("Abrir")
+                                            onClicked: {
+                                                const e = DesktopEntries.byId(appRow.a.desktop);
+                                                if (e) { Ui.launcherOpen = false; e.execute(); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ════════ Almacenamiento ════════
+                ColumnLayout {
+                    id: stor
+                    visible: page.section === "storage"
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    readonly property string home: Quickshell.env("HOME")
+                    property var disks: []
+                    property var store: null        // { total, current, gens }
+                    property string cwd: home
+                    property var entries: []        // [{ size, dir, path, name }]
+                    property real cwdTotal: 0
+                    property bool scanning: false
+                    property var cache: ({})
+                    property real trash: 0
+                    property bool confirmTrash: false
+
+                    readonly property bool want: visible && page.active
+                    onWantChanged: if (want) refresh(false)
+                    function refresh(force) {
+                        if (force) cache = ({});
+                        dfProc.running = true;
+                        storeProc.running = true;
+                        trashProc.running = true;
+                        scan();
+                    }
+                    function go(path) { cwd = path; scan(); }
+                    function scan() {
+                        if (cache[cwd]) { entries = cache[cwd].entries; cwdTotal = cache[cwd].total; return; }
+                        entries = [];
+                        scanning = true;
+                        duProc.running = false;
+                        duProc.command = ["sh", "-c", `
+                            du -axd1 -b -- "$1" 2>/dev/null | sort -rn | head -61 | while IFS="$(printf '\\t')" read -r sz p; do
+                                [ -d "$p" ] && t=d || t=f
+                                printf '%s\\t%s\\t%s\\n' "$sz" "$t" "$p"
+                            done`, "sh", cwd];
+                        duProc.running = true;
+                    }
+
+                    Process {
+                        id: dfProc
+                        command: ["sh", "-c", "df -P -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x ramfs 2>/dev/null | tail -n +2 | awk '$1 ~ /^\\/dev\\// && !seen[$1]++'"]
+                        stdout: StdioCollector {
+                            onStreamFinished: stor.disks = text.split("\n").filter(l => l.trim() !== "").map(l => {
+                                const f = l.trim().split(/\s+/);
+                                return { dev: f[0], size: Number(f[1]) * 1024, used: Number(f[2]) * 1024,
+                                         pct: Number(f[4].replace("%", "")), mount: f.slice(5).join(" ") };
+                            })
+                        }
+                    }
+                    Process {
+                        id: storeProc
+                        command: ["sh", page.appsScript, "store"]
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                const f = text.trim().split(/\s+/).map(Number);
+                                stor.store = f.length === 3 ? { total: f[0], current: f[1], gens: f[2] } : null;
+                            }
+                        }
+                    }
+                    Process {
+                        id: trashProc
+                        command: ["sh", "-c", 'du -sb "$HOME/.local/share/Trash/files" 2>/dev/null | cut -f1']
+                        stdout: StdioCollector { onStreamFinished: stor.trash = Number(text.trim()) || 0 }
+                    }
+                    Process {
+                        id: duProc
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                const rows = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
+                                    const f = l.split("\t");
+                                    return { size: Number(f[0]), dir: f[1] === "d", path: f[2], name: f[2].split("/").pop() };
+                                });
+                                const self = rows.find(r => r.path === stor.cwd);
+                                const list = rows.filter(r => r.path !== stor.cwd).slice(0, 60);
+                                const c = Object.assign({}, stor.cache);
+                                c[stor.cwd] = { entries: list, total: self ? self.size : 0 };
+                                stor.cache = c;
+                                stor.entries = list;
+                                stor.cwdTotal = self ? self.size : 0;
+                                stor.scanning = false;
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: stor.disks
+                        delegate: DiskMeter {
+                            required property var modelData
+                            text: (modelData.mount === "/" ? Tr.t("Disco del sistema") : modelData.mount === "/boot" ? Tr.t("Arranque (/boot)") : modelData.mount)
+                                  + "  ·  " + modelData.dev.replace("/dev/", "")
+                            value: Tr.t("%1 libres de %2").arg(SysInfo.fmt(modelData.size - modelData.used)).arg(SysInfo.fmt(modelData.size))
+                            frac: modelData.pct / 100
+                        }
+                    }
+
+                    // ── Carpetas ──
+                    Heading { text: Tr.t("Qué ocupa espacio en tu carpeta") }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Button {
+                            text: "󰁝"
+                            visible: stor.cwd !== stor.home
+                            onClicked: stor.go(stor.cwd.substring(0, stor.cwd.lastIndexOf("/")) || "/")
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideLeft
+                            text: "~" + stor.cwd.substring(stor.home.length) + (stor.cwdTotal > 0 ? "  ·  " + SysInfo.fmt(stor.cwdTotal) : "")
+                            color: Theme.dim
+                        }
+                        Button {
+                            text: Tr.t("Abrir")
+                            onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["dolphin", stor.cwd]); }
+                        }
+                        Button { text: "󰑐"; onClicked: stor.refresh(true) }
+                    }
+                    Hint { visible: stor.scanning; text: Tr.t("Midiendo carpetas…") }
+                    Repeater {
+                        model: stor.entries
+                        delegate: Rectangle {
+                            id: ent
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 34
+                            radius: 8
+                            color: entMa.containsMouse ? Theme.surface : "transparent"
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                spacing: 10
+                                Label { text: ent.modelData.dir ? "󰉋" : "󰈔"; color: ent.modelData.dir ? Theme.nix : Theme.dim; font.pixelSize: 16 }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 3
+                                    Label { text: ent.modelData.name; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: Theme.fontSize + 1 }
+                                    SizeBar { Layout.fillWidth: true; frac: ent.modelData.size / Math.max(1, stor.cwdTotal); barColor: ent.modelData.dir ? Theme.nix : Theme.dim }
+                                }
+                                Label {
+                                    text: SysInfo.fmt(ent.modelData.size)
+                                    color: Theme.dim
+                                    font.pixelSize: Theme.fontSize + 1
+                                    Layout.preferredWidth: 72
+                                    horizontalAlignment: Text.AlignRight
+                                }
+                            }
+                            MouseArea {
+                                id: entMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (ent.modelData.dir) stor.go(ent.modelData.path);
+                                    else { Ui.launcherOpen = false; Quickshell.execDetached(["dolphin", "--select", ent.modelData.path]); }
+                                }
+                            }
+                        }
+                    }
+                    Hint { text: Tr.t("Pulsa una carpeta para ver qué hay dentro; un archivo, para verlo en Dolphin (allí puedes borrarlo).") }
+
+                    // ── Papelera y Nix ──
+                    Heading { text: Tr.t("Liberar espacio") }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Label { text: Tr.t("Papelera") }
+                            Hint { text: stor.trash > 0 ? Tr.t("Ocupa %1").arg(SysInfo.fmt(stor.trash)) : Tr.t("Vacía") }
+                        }
+                        Button {
+                            visible: stor.trash > 0
+                            text: stor.confirmTrash ? Tr.t("¿Seguro? Pulsa otra vez") : Tr.t("Vaciar")
+                            onClicked: {
+                                if (!stor.confirmTrash) { stor.confirmTrash = true; return; }
+                                stor.confirmTrash = false;
+                                Quickshell.execDetached(["ktrash6", "--empty"]);
+                                trashRefresh.restart();
+                            }
+                        }
+                        Timer { id: trashRefresh; interval: 1500; onTriggered: { trashProc.running = true; stor.refresh(true); } }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Label { text: Tr.t("Versiones antiguas del sistema") }
+                            Hint {
+                                text: stor.store
+                                    ? Tr.t("Nix guarda %1 en total; el sistema actual usa %2. Hay %3 versiones para volver atrás en el arranque.")
+                                        .arg(SysInfo.fmt(stor.store.total)).arg(SysInfo.fmt(stor.store.current)).arg(stor.store.gens)
+                                    : Tr.t("Calculando…")
+                            }
+                        }
+                        Button {
+                            text: Tr.t("Limpiar")
+                            onClicked: {
+                                Ui.launcherOpen = false;
+                                Quickshell.execDetached(["kitty", "--title", Tr.t("Liberar espacio"), "-e", "sh", page.appsScript, "gc"]);
+                            }
+                        }
+                    }
+                    Hint { text: Tr.t("Limpiar borra las versiones de hace más de 7 días (pide la contraseña). La actual y las recientes se quedan.") }
                 }
 
                 // ════════ Sistema ════════

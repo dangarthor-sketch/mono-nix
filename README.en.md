@@ -10,7 +10,7 @@
 <td><img src="screenshots/en/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar with CPU, RAM and disk usage; sound, Wi-Fi and Bluetooth menus</sub></td>
+<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar with CPU, RAM and disk usage (each one opens a menu: graph, cores, processes, disks); sound, Wi-Fi and Bluetooth menus</sub></td>
 <td><img src="screenshots/en/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
 </tr>
 <tr>
@@ -187,7 +187,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 |----------|----------|
 | niri | scrollable-tiling Wayland compositor (default session in SDDM, meant for laptops) |
 | Quickshell | bar, dock, launcher and quick panel (Wi-Fi, Bluetooth, volume…) |
-| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display, wallpaper, windows, mouse & keyboard, power |
+| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display, wallpaper, windows, mouse & keyboard, power, **programs** (size of each one, remove them) and **storage** (what each folder takes, trash, old Nix versions) |
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |

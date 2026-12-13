@@ -10,12 +10,17 @@ Singleton {
     property string launcherPage: "apps"
     onLauncherOpenChanged: if (!launcherOpen) launcherPage = "apps"
 
-    function openSettings() {
+    // Sección de Ajustes a abrir ("" = la última vista); la consume SettingsPage
+    property string settingsSection: ""
+
+    function openSettings(section) {
+        if (section) settingsSection = section;
+        popup = "";
         launcherPage = "settings";
         launcherOpen = true;
     }
 
-    // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth")
+    // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth", "cpu", "ram", "disk")
     property string popup: ""
     property string popupScreen: ""
     property real popupX: 0
@@ -29,7 +34,7 @@ Singleton {
         popup = name;
     }
 
-    // qs ipc call panel open wifi|bluetooth|volume · qs ipc call panel close
+    // qs ipc call panel open wifi|bluetooth|volume|cpu|ram|disk · qs ipc call panel close
     IpcHandler {
         target: "panel"
         function open(name: string): void {
@@ -39,6 +44,8 @@ Singleton {
             popup = name;
         }
         function close(): void { popup = ""; }
+        // qs ipc call panel settings storage  → abre Ajustes en esa sección
+        function settings(section: string): void { openSettings(section); }
     }
 
     // Apps fijadas en el dock (id del .desktop sin la extensión)

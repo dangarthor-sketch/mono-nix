@@ -6,7 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
 
-// Menús desplegables de la barra: volumen, wifi y bluetooth.
+// Menús desplegables de la barra: volumen, wifi, bluetooth, CPU, RAM y disco.
 // Ocupa toda la pantalla (transparente) para cerrarse al hacer clic fuera.
 PanelWindow {
     id: panel
@@ -168,6 +168,123 @@ PanelWindow {
 
     component Sep: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
 
+    component Small: Text {
+        color: Theme.dim
+        font.family: Theme.font
+        font.pixelSize: Theme.fontSize
+        verticalAlignment: Text.AlignVCenter
+    }
+
+    // Cabecera de CPU/RAM/disco: título a la izquierda, cifra grande a la derecha
+    component Header: RowLayout {
+        property string text
+        property string value
+        Layout.fillWidth: true
+        Label { text: parent.text; font.bold: true; font.pixelSize: Theme.fontSize + 4; Layout.fillWidth: true }
+        Label { text: parent.value; color: Theme.nix; font.bold: true; font.pixelSize: Theme.fontSize + 4 }
+    }
+
+    // Gráfica de los últimos 2 minutos (una o dos series)
+    component Graph: Rectangle {
+        id: gr
+        property var values: []
+        property var values2: []          // segunda serie opcional (escritura del disco)
+        property real maxValue: 100       // 0 = escala automática
+        property color stroke: Theme.nix
+        property color stroke2: Theme.fg
+        Layout.fillWidth: true
+        implicitHeight: 64
+        radius: 8
+        color: Theme.surface
+        border.color: Theme.line
+        onValuesChanged: cv.requestPaint()
+        Canvas {
+            id: cv
+            anchors.fill: parent
+            anchors.margins: 1
+            onWidthChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                const w = width, h = height, n = SysInfo.histLen;
+                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.05);
+                ctx.lineWidth = 1;
+                for (let i = 1; i < 4; i++) {
+                    const y = Math.round(h * i / 4) + 0.5;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                }
+                const all = gr.values.concat(gr.values2);
+                const mx = gr.maxValue > 0 ? gr.maxValue : Math.max(1, ...all) * 1.15;
+                const line = (v, col, fill) => {
+                    if (v.length < 2) return;
+                    const x = i => w - (v.length - 1 - i) * w / (n - 1);
+                    const y = val => h - 2 - Math.min(1, val / mx) * (h - 6);
+                    ctx.beginPath();
+                    ctx.moveTo(x(0), y(v[0]));
+                    for (let i = 1; i < v.length; i++) ctx.lineTo(x(i), y(v[i]));
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    if (fill) {
+                        ctx.lineTo(x(v.length - 1), h);
+                        ctx.lineTo(x(0), h);
+                        ctx.closePath();
+                        ctx.fillStyle = Qt.rgba(col.r, col.g, col.b, 0.16);
+                        ctx.fill();
+                    }
+                };
+                line(gr.values, gr.stroke, true);
+                line(gr.values2, gr.stroke2, false);
+            }
+        }
+    }
+
+    // Barra de uso con texto encima
+    component Meter: ColumnLayout {
+        id: mt
+        property string text
+        property string value
+        property real frac: 0
+        property color barColor: Theme.nix
+        Layout.fillWidth: true
+        spacing: 3
+        RowLayout {
+            Layout.fillWidth: true
+            Label { text: mt.text; Layout.fillWidth: true; elide: Text.ElideRight }
+            Small { text: mt.value }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 6
+            radius: 3
+            color: Theme.faint
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, mt.frac))
+                height: parent.height
+                radius: 3
+                color: mt.frac > 0.9 ? Theme.red : mt.barColor
+                Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            }
+        }
+    }
+
+    // Proceso: nombre, barrita y cifra
+    component ProcRow: RowLayout {
+        id: pr
+        property string name
+        property string value
+        property real frac: 0
+        Layout.fillWidth: true
+        spacing: 8
+        Label { text: pr.name; Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: Theme.fontSize + 1 }
+        Rectangle {
+            implicitWidth: 60; implicitHeight: 4; radius: 2
+            color: Theme.faint
+            Rectangle { width: parent.width * Math.max(0.02, Math.min(1, pr.frac)); height: parent.height; radius: 2; color: Theme.nix }
+        }
+        Small { text: pr.value; Layout.preferredWidth: 58; horizontalAlignment: Text.AlignRight }
+    }
+
     // Nombre legible de una salida/entrada (a veces todas se llaman igual)
     function nodeName(n) {
         if (!n) return "";
@@ -194,7 +311,7 @@ PanelWindow {
     // ── Tarjeta ──
     Rectangle {
         id: card
-        width: 320
+        width: ["cpu", "ram", "disk"].indexOf(Ui.popup) >= 0 ? 340 : 320
         height: content.implicitHeight + 28
         y: Theme.barHeight + 6
         x: Math.max(8, Math.min(panel.width - width - 8, Ui.popupX - width / 2))
@@ -448,6 +565,153 @@ PanelWindow {
                         onClicked: if (bt.adapter) bt.adapter.discovering = !bt.adapter.discovering
                     }
                     Button { text: Tr.t("Más ajustes"); onClicked: panel.settings(["kitty", "-e", "bluetoothctl"]) }
+                }
+            }
+
+            // ════════ CPU ════════
+            ColumnLayout {
+                visible: Ui.popup === "cpu"
+                Layout.fillWidth: true
+                spacing: 8
+
+                Header { text: Tr.t("Procesador"); value: Math.round(SysInfo.cpu) + " %" }
+                Graph { values: SysInfo.cpuHist }
+                Small {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: [
+                        SysInfo.freq > 0 ? (SysInfo.freq / 1000).toFixed(1) + " GHz" : "",
+                        SysInfo.temp >= 0 ? Math.round(SysInfo.temp) + " °C" : "",
+                        Tr.t("carga %1").arg(SysInfo.load.map(x => x.toFixed(1)).join(" · "))
+                    ].filter(x => x !== "").join("   ")
+                }
+                Small { text: Tr.t("Encendido desde hace %1").arg(SysInfo.uptime) }
+
+                Small { text: Tr.t("%1 núcleos").arg(SysInfo.cores.length); visible: SysInfo.cores.length > 0 }
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    visible: SysInfo.cores.length > 0
+                    Row {
+                        id: coreRow
+                        anchors.fill: parent
+                        spacing: 3
+                        readonly property real bw: (width - spacing * (SysInfo.cores.length - 1)) / Math.max(1, SysInfo.cores.length)
+                        Repeater {
+                            model: SysInfo.cores
+                            delegate: Rectangle {
+                                required property real modelData
+                                width: coreRow.bw
+                                height: coreRow.height
+                                radius: 3
+                                color: Theme.surface
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: Math.max(2, parent.height * parent.modelData / 100)
+                                    radius: 3
+                                    color: parent.modelData > 85 ? Theme.red : Theme.nix
+                                    Behavior on height { NumberAnimation { duration: 300 } }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Sep {}
+                Small { text: Tr.t("Lo que más procesador usa") }
+                Repeater {
+                    model: SysInfo.topCpu
+                    delegate: ProcRow {
+                        required property var modelData
+                        name: modelData.name
+                        frac: modelData.cpu / 100
+                        value: modelData.cpu.toFixed(1) + " %"
+                    }
+                }
+                Small { visible: SysInfo.topCpu.length === 0; text: Tr.t("Midiendo…") }
+                Button { text: Tr.t("Monitor del sistema (btop)"); onClicked: panel.settings(["kitty", "-e", "btop"]) }
+            }
+
+            // ════════ RAM ════════
+            ColumnLayout {
+                visible: Ui.popup === "ram"
+                Layout.fillWidth: true
+                spacing: 8
+
+                Header {
+                    text: Tr.t("Memoria")
+                    value: SysInfo.memUsed.toFixed(1) + " / " + SysInfo.memTotal.toFixed(1) + " GB"
+                }
+                Graph { values: SysInfo.memHist }
+                Meter {
+                    text: Tr.t("En uso por los programas")
+                    value: Math.round(100 * SysInfo.memUsed / Math.max(0.01, SysInfo.memTotal)) + " %"
+                    frac: SysInfo.memUsed / Math.max(0.01, SysInfo.memTotal)
+                }
+                Meter {
+                    text: Tr.t("Caché (se libera sola si hace falta)")
+                    value: SysInfo.memCache.toFixed(1) + " GB"
+                    frac: SysInfo.memCache / Math.max(0.01, SysInfo.memTotal)
+                    barColor: Theme.dim
+                }
+                Meter {
+                    visible: SysInfo.swapTotal > 0
+                    text: Tr.t("Intercambio (swap)")
+                    value: SysInfo.swapUsed.toFixed(1) + " / " + SysInfo.swapTotal.toFixed(1) + " GB"
+                    frac: SysInfo.swapUsed / Math.max(0.01, SysInfo.swapTotal)
+                }
+
+                Sep {}
+                Small { text: Tr.t("Lo que más memoria usa") }
+                Repeater {
+                    model: SysInfo.topMem
+                    delegate: ProcRow {
+                        required property var modelData
+                        name: modelData.name + (modelData.count > 1 ? "  ×" + modelData.count : "")
+                        frac: modelData.mem / Math.max(0.01, SysInfo.memTotal)
+                        value: modelData.mem >= 1 ? modelData.mem.toFixed(1) + " GB" : Math.round(modelData.mem * 1024) + " MB"
+                    }
+                }
+                Small { visible: SysInfo.topMem.length === 0; text: Tr.t("Midiendo…") }
+                Button { text: Tr.t("Monitor del sistema (btop)"); onClicked: panel.settings(["kitty", "-e", "btop"]) }
+            }
+
+            // ════════ Disco ════════
+            ColumnLayout {
+                visible: Ui.popup === "disk"
+                Layout.fillWidth: true
+                spacing: 8
+
+                Header { text: Tr.t("Almacenamiento"); value: Math.round(SysInfo.disk) + " %" }
+                Repeater {
+                    model: SysInfo.disks
+                    delegate: Meter {
+                        required property var modelData
+                        text: (modelData.mount === "/" ? Tr.t("Sistema y archivos")
+                               : modelData.mount === "/boot" ? Tr.t("Arranque") : modelData.mount)
+                              + "  ·  " + modelData.dev.replace("/dev/", "")
+                        value: Tr.t("%1 de %2").arg(SysInfo.fmt(modelData.used)).arg(SysInfo.fmt(modelData.size))
+                        frac: modelData.pct / 100
+                    }
+                }
+                Small { visible: SysInfo.disks.length === 0; text: Tr.t("Midiendo…") }
+
+                Sep {}
+                RowLayout {
+                    Layout.fillWidth: true
+                    Small { text: Tr.t("Actividad de %1").arg(SysInfo.rootDisk); Layout.fillWidth: true }
+                    Small { text: "↓ " + SysInfo.fmt(SysInfo.readRate) + "/s"; color: Theme.nix }
+                    Small { text: "↑ " + SysInfo.fmt(SysInfo.writeRate) + "/s"; color: Theme.fg }
+                }
+                Graph { values: SysInfo.readHist; values2: SysInfo.writeHist; maxValue: 0 }
+                Small { text: Tr.t("Azul: lectura · Blanco: escritura") }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Button { text: Tr.t("¿Qué ocupa espacio?"); onClicked: Ui.openSettings("storage") }
+                    Button { text: Tr.t("Programas"); onClicked: Ui.openSettings("apps") }
                 }
             }
         }

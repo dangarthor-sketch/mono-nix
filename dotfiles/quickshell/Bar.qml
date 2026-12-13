@@ -153,15 +153,20 @@ PanelWindow {
             }
         }
 
+        // CPU, RAM y disco: cada uno abre su desplegable con el detalle
         Pill {
-            Label {
+            id: sysPill
+            spacing: 4
+            BarStat {
+                popup: "cpu"; screenName: bar.screen.name
                 text: " " + Math.round(SysInfo.cpu) + "%"
-                color: SysInfo.cpu > 80 ? Theme.red : Theme.fg
+                color: open ? Theme.nix : SysInfo.cpu > 80 ? Theme.red : Theme.fg
             }
-            Label { text: " " + SysInfo.memUsed.toFixed(1) + "G" }
-            Label {
+            BarStat { popup: "ram"; screenName: bar.screen.name; text: " " + SysInfo.memUsed.toFixed(1) + "G" }
+            BarStat {
+                popup: "disk"; screenName: bar.screen.name
                 text: "󰋊 " + Math.round(SysInfo.disk) + "%"
-                color: SysInfo.disk > 90 ? Theme.red : Theme.fg
+                color: open ? Theme.nix : SysInfo.disk > 90 ? Theme.red : Theme.fg
             }
         }
 

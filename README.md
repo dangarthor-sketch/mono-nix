@@ -10,7 +10,7 @@
 <td><img src="screenshots/settings.png" alt="Panel de Ajustes"><br><sub>Panel de Ajustes</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Barra con CPU, RAM y % de disco; menús de sonido, wifi y Bluetooth</sub></td>
+<td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Barra con CPU, RAM y % de disco (cada uno con su desplegable: gráfica, núcleos, procesos, discos); menús de sonido, wifi y Bluetooth</sub></td>
 <td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
 </tr>
 <tr>
@@ -178,7 +178,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 |----------|----------|
 | niri | compositor Wayland de columnas desplazables (sesión por defecto en SDDM, pensada para portátil) |
 | Quickshell | barra, dock, lanzador y panel rápido (wifi, bluetooth, volumen…) |
-| Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla, fondo, ventanas, ratón y teclado, energía |
+| Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla, fondo, ventanas, ratón y teclado, energía, **programas** (tamaño de cada uno y quitarlos) y **almacenamiento** (qué ocupa cada carpeta, papelera, versiones antiguas de Nix) |
 | Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
