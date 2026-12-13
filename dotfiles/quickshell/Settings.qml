@@ -56,6 +56,16 @@ Singleton {
             property int idleMinutes: 15
             // Idioma de la interfaz: "auto", "es" o "en" (ver Tr.qml)
             property string uiLang: "auto"
+            // Barra y reloj
+            property bool clock24: true
+            property bool clockSeconds: false
+            property bool clockDate: true
+            property bool barStats: true
+            // Luz nocturna (wlsunset): "off", "auto" (de 20:00 a 7:00) o "on"
+            property string nightMode: "off"
+            property int nightTemp: 4000
+            // Lanzador: últimas apps abiertas (id del .desktop)
+            property var recent: []
         }
     }
 
@@ -71,6 +81,43 @@ Singleton {
         txt(stateDir + "/wallpaper", path);
         Quickshell.execDetached(["mono-wallpaper"]);
     }
+
+    // Cambios que no tocan niri (barra, luz nocturna…): solo guardar
+    function save() { file.writeAdapter(); }
+
+    // Recuerda una app abierta desde el lanzador (las 8 últimas)
+    function addRecent(id) {
+        if (!id) return;
+        s.recent = [id].concat((s.recent || []).filter(x => x !== id)).slice(0, 8);
+        file.writeAdapter();
+    }
+
+    // ── Luz nocturna ──
+    // wlsunset vive mientras viva Quickshell: al cambiar algo se relanza
+    readonly property var nightCommand: s.nightMode === "on"
+        ? ["wlsunset", "-t", String(s.nightTemp), "-T", String(s.nightTemp + 1)]
+        : ["wlsunset", "-t", String(s.nightTemp), "-T", "6500", "-S", "07:00", "-s", "20:00", "-d", "1800"]
+    // wlsunset llega con modules/niri.nix (hace falta reconstruir si es nuevo)
+    property bool nightAvailable: false
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v wlsunset"]
+        stdout: StdioCollector { onStreamFinished: root.nightAvailable = text.trim() !== "" }
+    }
+    Process {
+        id: night
+        command: root.nightCommand
+        running: false
+    }
+    Timer {
+        id: nightRestart
+        interval: 400
+        onTriggered: { night.running = false; night.running = root.nightAvailable && root.s.nightMode !== "off"; }
+    }
+    onNightCommandChanged: nightRestart.restart()
+    onNightAvailableChanged: nightRestart.restart()
+    Component.onCompleted: nightRestart.restart()
+    function setNight(mode) { s.nightMode = mode; file.writeAdapter(); nightRestart.restart(); }
 
     function setLang(l) {
         s.uiLang = l;
@@ -90,6 +137,8 @@ Singleton {
         s.tap = true; s.naturalScroll = true; s.dwt = true; s.touchpadSpeed = 0; s.mouseSpeed = 0; s.mouseNatural = false;
         s.kbLayout = "es"; s.kbVariant = "cat"; s.numlock = true;
         s.scales = ({}); s.wallpaper = ""; s.idleMinutes = 15;
+        s.clock24 = true; s.clockSeconds = false; s.clockDate = true; s.barStats = true;
+        s.nightMode = "off"; s.nightTemp = 4000; nightRestart.restart();
         file.writeAdapter();
         lastError = "";
         Quickshell.execDetached(["sh", "-c",

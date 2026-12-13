@@ -2,11 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
 
-// Menús desplegables de la barra: volumen, wifi, bluetooth, CPU, RAM y disco.
+// Menús desplegables de la barra: volumen, wifi, bluetooth, CPU, RAM, disco y fondos.
 // Ocupa toda la pantalla (transparente) para cerrarse al hacer clic fuera.
 PanelWindow {
     id: panel
@@ -311,7 +312,7 @@ PanelWindow {
     // ── Tarjeta ──
     Rectangle {
         id: card
-        width: ["cpu", "ram", "disk"].indexOf(Ui.popup) >= 0 ? 340 : 320
+        width: Ui.popup === "wall" ? 440 : ["cpu", "ram", "disk"].indexOf(Ui.popup) >= 0 ? 340 : 320
         height: content.implicitHeight + 28
         y: Theme.barHeight + 6
         x: Math.max(8, Math.min(panel.width - width - 8, Ui.popupX - width / 2))
@@ -565,6 +566,135 @@ PanelWindow {
                         onClicked: if (bt.adapter) bt.adapter.discovering = !bt.adapter.discovering
                     }
                     Button { text: Tr.t("Más ajustes"); onClicked: panel.settings(["kitty", "-e", "bluetoothctl"]) }
+                }
+            }
+
+            // ════════ Fondos de pantalla ════════
+            ColumnLayout {
+                id: wall
+                visible: Ui.popup === "wall"
+                Layout.fillWidth: true
+                spacing: 8
+                property string tab: "all"
+                readonly property var list: tab === "img" ? Wallpapers.images : tab === "vid" ? Wallpapers.videos : Wallpapers.all
+                onVisibleChanged: if (visible) Wallpapers.refresh()
+
+                Header {
+                    text: Tr.t("Fondo de pantalla")
+                    value: Wallpapers.all.length > 0 ? String(Wallpapers.all.length) : ""
+                }
+
+                // Pestañas
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: [
+                            { key: "all", label: Tr.t("Todos") },
+                            { key: "img", label: Tr.t("Fotos") + "  " + Wallpapers.images.length },
+                            { key: "vid", label: "󰕧 " + Tr.t("Animados") + "  " + Wallpapers.videos.length }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool on: wall.tab === modelData.key
+                            width: tabLabel.implicitWidth + 20
+                            height: 26
+                            radius: 13
+                            color: on ? Theme.nixDark : tabMa.containsMouse ? Theme.faint : Theme.surface
+                            border.color: on ? Theme.nix : Theme.line
+                            Label { id: tabLabel; anchors.centerIn: parent; text: parent.modelData.label; font.pixelSize: Theme.fontSize + 1 }
+                            MouseArea { id: tabMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: wall.tab = parent.modelData.key }
+                        }
+                    }
+                }
+
+                // Miniaturas
+                Flickable {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(wallGrid.implicitHeight, 330)
+                    contentHeight: wallGrid.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Grid {
+                        id: wallGrid
+                        width: parent.width
+                        columns: 3
+                        spacing: 8
+                        readonly property real cw: (width - spacing * (columns - 1)) / columns
+                        Repeater {
+                            model: wall.list
+                            delegate: Rectangle {
+                                id: wp
+                                required property var modelData
+                                readonly property bool on: Wallpapers.isCurrent(modelData.path)
+                                width: wallGrid.cw
+                                height: width * 9 / 16
+                                radius: 10
+                                color: Theme.surface
+                                border.width: on ? 2 : 1
+                                border.color: on ? Theme.nix : wpMa.containsMouse ? Theme.dim : Theme.line
+                                ClippingRectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    radius: 8
+                                    color: "transparent"
+                                    Image {
+                                        anchors.fill: parent
+                                        source: wp.modelData.video ? (wp.modelData.thumb !== "" ? "file://" + wp.modelData.thumb : "")
+                                                                   : "file://" + wp.modelData.path
+                                        sourceSize.width: 280
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        scale: wpMa.containsMouse ? 1.06 : 1
+                                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                    }
+                                    // Marca de fondo animado
+                                    Rectangle {
+                                        visible: wp.modelData.video
+                                        anchors { left: parent.left; bottom: parent.bottom; margins: 5 }
+                                        width: 22; height: 22; radius: 11
+                                        color: "#cc0a0a0a"
+                                        Label { anchors.centerIn: parent; text: "󰐊"; color: Theme.nix; font.pixelSize: 12 }
+                                    }
+                                }
+                                Rectangle {
+                                    visible: wp.on
+                                    anchors { right: parent.right; top: parent.top; margins: 6 }
+                                    width: 18; height: 18; radius: 9
+                                    color: Theme.nix
+                                    Label { anchors.centerIn: parent; text: "󰄬"; color: Theme.bg; font.pixelSize: 11; font.bold: true }
+                                }
+                                MouseArea {
+                                    id: wpMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Wallpapers.set(wp.modelData.path)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Small {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    visible: wall.list.length === 0 || (wall.tab !== "img" && !Wallpapers.canAnimate) || wall.tab === "vid"
+                    color: wall.tab !== "img" && !Wallpapers.canAnimate ? Theme.red : Theme.dim
+                    text: wall.tab !== "img" && !Wallpapers.canAnimate
+                        ? Tr.t("Para los fondos animados falta mpvpaper: reconstruye el sistema.")
+                        : wall.tab === "vid"
+                        ? Tr.t("Pon vídeos (MP4, WebM…) o GIF en ~/Vídeos/Fondos. Van sin sonido y en bucle; gastan algo de procesador y batería.")
+                        : Tr.t("Pon imágenes en ~/Imágenes/Fondos.")
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Button {
+                        text: Tr.t("Abrir carpeta")
+                        onClicked: panel.settings(["dolphin", wall.tab === "vid" ? Wallpapers.videosDir : Wallpapers.picturesDir])
+                    }
+                    Button { text: Tr.t("Apariencia"); onClicked: Ui.openSettings("look") }
                 }
             }
 

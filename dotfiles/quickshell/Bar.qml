@@ -108,13 +108,33 @@ PanelWindow {
         }
     }
 
+    // ── Centro: botón de fondos (a la izquierda del reloj) + reloj ──
+    Pill {
+        id: wallPill
+        anchors { right: clock.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        implicitWidth: implicitHeight
+        readonly property bool open: Ui.popup === "wall" && Ui.popupScreen === bar.screen.name
+        color: open ? Theme.nixDark : Theme.surface
+        Label { text: "󰸉"; color: wallPill.open ? Theme.fg : Theme.nix }
+        MouseArea {
+            parent: wallPill
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.togglePopup("wall", wallPill, bar.screen.name)
+        }
+    }
+
     // ── Centro: reloj ──
     Label {
         id: clock
         anchors.centerIn: parent
         font.bold: true
-        SystemClock { id: sysClock; precision: SystemClock.Minutes }
-        text: Qt.formatDateTime(sysClock.date, "ddd d MMM  HH:mm")
+        SystemClock { id: sysClock; precision: Settings.s.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
+        // Formato elegido en Ajustes → Barra y reloj
+        text: Qt.locale(Tr.lang === "es" ? "es_ES" : "en_US").toString(sysClock.date,
+            (Settings.s.clockDate ? "ddd d MMM  " : "")
+            + (Settings.s.clock24 ? "HH:mm" : "h:mm") + (Settings.s.clockSeconds ? ":ss" : "")
+            + (Settings.s.clock24 ? "" : " AP"))
     }
 
     // ── Derecha: bandeja, CPU/RAM, volumen, batería ──
@@ -154,8 +174,22 @@ PanelWindow {
         }
 
         // CPU, RAM y disco: cada uno abre su desplegable con el detalle
+        // No molestar: clic = desactivar
+        Pill {
+            id: dndPill
+            visible: Ui.dnd
+            Label { text: "󰂛"; color: Theme.nix }
+            MouseArea {
+                parent: dndPill
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Ui.setDnd(false)
+            }
+        }
+
         Pill {
             id: sysPill
+            visible: Settings.s.barStats
             spacing: 4
             BarStat {
                 popup: "cpu"; screenName: bar.screen.name

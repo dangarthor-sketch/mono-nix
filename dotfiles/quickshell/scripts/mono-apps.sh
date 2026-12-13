@@ -7,6 +7,7 @@
 #   mono-apps.sh undo            deshace lo último que se quitó de la configuración
 #   mono-apps.sh pending         qué se ha quitado y falta aplicar (una línea por programa)
 #   mono-apps.sh apply           aplica los cambios (nixos-rebuild, pide la contraseña)
+#   mono-apps.sh update          actualiza el flake (flake.lock) y aplica (pide contraseña)
 #   mono-apps.sh gc              borra versiones del sistema de hace más de 7 días (pide contraseña)
 #   mono-apps.sh store           tamaño de Nix: "total  sistema-actual  nº-de-versiones" (bytes)
 #   mono-apps.sh flatpak-remove ID user|system
@@ -219,6 +220,19 @@ case "${1:-}" in
             echo; echo "Listo. Ya puedes cerrar esta ventana."
         else
             echo; echo "Algo falló: mira el mensaje de arriba. Puedes deshacer desde Ajustes → Programas."
+        fi
+        printf 'Pulsa Intro para cerrar'; read -r _ ;;
+    update)
+        r=$(repo)
+        [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; printf 'Pulsa Intro para cerrar'; read -r _; exit 1; }
+        echo "Buscando versiones nuevas en $r…"; echo
+        if (cd "$r" && nix flake update) && echo && echo "Aplicando (te pedirá la contraseña)…" && echo \
+            && sudo nixos-rebuild switch --flake "$r#$host"; then
+            rm -f "$cache/apps.key"
+            echo; echo "Sistema actualizado. Si el repo es tuyo en git, guarda el flake.lock nuevo (git commit)."
+        else
+            echo; echo "Algo falló: mira el mensaje de arriba. El sistema sigue como estaba."
+            echo "Para volver al flake.lock anterior: cd $r && git checkout flake.lock"
         fi
         printf 'Pulsa Intro para cerrar'; read -r _ ;;
     gc)

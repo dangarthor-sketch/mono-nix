@@ -22,6 +22,8 @@ Item {
         { key: "display", name: Tr.t("Pantalla"),icon: "󰍹" },
         { key: "look",    name: Tr.t("Apariencia"),icon: "󰏘" },
         { key: "input",   name: Tr.t("Ratón y teclado"),icon: "󰌌" },
+        { key: "notif",   name: Tr.t("Notificaciones"),icon: "󰂚" },
+        { key: "bar",     name: Tr.t("Barra y reloj"),icon: "󰥔" },
         { key: "power",   name: Tr.t("Energía"),icon: "󰂄" },
         { key: "apps",    name: Tr.t("Programas"),icon: "󰏗" },
         { key: "storage", name: Tr.t("Almacenamiento"),icon: "󰋊" },
@@ -672,6 +674,31 @@ Item {
                     }
                     Timer { id: outRefresh; interval: 800; onTriggered: outGet.running = true }
 
+                    Heading { text: Tr.t("Luz nocturna") }
+                    Choice {
+                        options: [
+                            { label: Tr.t("Desactivada"), value: "off" },
+                            { label: Tr.t("De 20:00 a 7:00"), value: "auto" },
+                            { label: Tr.t("Siempre"), value: "on" }
+                        ]
+                        current: Settings.s.nightMode
+                        onPicked: v => Settings.setNight(v)
+                    }
+                    Slider {
+                        visible: Settings.s.nightMode !== "off"
+                        text: Tr.t("Calidez")
+                        from: 2500; to: 5500
+                        value: 8000 - Settings.s.nightTemp
+                        shown: Settings.s.nightTemp + " K"
+                        onMoved: v => { Settings.s.nightTemp = Math.round((8000 - v) / 100) * 100; Settings.save(); }
+                    }
+                    Hint {
+                        text: Settings.nightAvailable
+                            ? Tr.t("Quita luz azul de la pantalla para cansar menos la vista por la noche.")
+                            : Tr.t("Falta wlsunset: reconstruye el sistema (sudo nixos-rebuild switch) para usar la luz nocturna.")
+                        color: Settings.nightAvailable ? Theme.dim : Theme.red
+                    }
+
                     Heading { text: Tr.t("Apagar la pantalla si no se usa") }
                     Choice {
                         options: [
@@ -690,37 +717,20 @@ Item {
                     visible: page.section === "look"
                     Layout.fillWidth: true
                     spacing: 10
-                    property var walls: []
-
                     // Recargar al entrar en la sección o al abrir el panel ya en ella
                     readonly property bool wantWalls: visible && page.active
-                    onWantWallsChanged: if (wantWalls) wallGet.running = true
-
-                    // Fondos del repo (la carpeta del fondo por defecto) y de ~/Imágenes/Fondos
-                    Process {
-                        id: wallGet
-                        command: ["sh", "-c", `
-                            repo=$(dirname "$(cat "$HOME/.config/mono-nix/default-wallpaper")")
-                            mkdir -p "$HOME/Imágenes/Fondos"
-                            find "$repo" "$HOME/Imágenes/Fondos" -maxdepth 1 -type f \\
-                                \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) \\
-                                ! -iname '*lock*' 2>/dev/null | sort`]
-                        stdout: StdioCollector {
-                            onStreamFinished: look.walls = text.split("\n").filter(x => x !== "")
-                        }
-                    }
+                    onWantWallsChanged: if (wantWalls) Wallpapers.refresh()
 
                     Heading { text: Tr.t("Fondo de pantalla") }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 8
                         Repeater {
-                            model: look.walls
+                            model: Wallpapers.all
                             delegate: Rectangle {
                                 id: wall
-                                required property string modelData
-                                readonly property bool on: Settings.s.wallpaper !== "" ? Settings.s.wallpaper === modelData
-                                    : modelData.split("/").pop() === Settings.defaultWallpaper.split("/").pop()
+                                required property var modelData
+                                readonly property bool on: Wallpapers.isCurrent(modelData.path)
                                 width: 128; height: 72; radius: 8
                                 color: Theme.surface
                                 border.width: on ? 2 : 1
@@ -732,10 +742,18 @@ Item {
                                     color: "transparent"
                                     Image {
                                         anchors.fill: parent
-                                        source: "file://" + wall.modelData
+                                        source: wall.modelData.video ? (wall.modelData.thumb !== "" ? "file://" + wall.modelData.thumb : "")
+                                                                     : "file://" + wall.modelData.path
                                         sourceSize.width: 256
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
+                                    }
+                                    Rectangle {
+                                        visible: wall.modelData.video
+                                        anchors { left: parent.left; bottom: parent.bottom; margins: 4 }
+                                        width: 20; height: 20; radius: 10
+                                        color: "#cc0a0a0a"
+                                        Label { anchors.centerIn: parent; text: "󰐊"; color: Theme.nix; font.pixelSize: 11 }
                                     }
                                 }
                                 MouseArea {
@@ -743,12 +761,12 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: Settings.setWallpaper(wall.modelData)
+                                    onClicked: Wallpapers.set(wall.modelData.path)
                                 }
                             }
                         }
                     }
-                    Hint { text: Tr.t("Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos.") }
+                    Hint { text: Tr.t("Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos y vídeos o GIF (fondos animados) en ~/Vídeos/Fondos. También puedes cambiarlo con el botón junto al reloj.") }
 
                     Heading { text: Tr.t("Ventanas") }
                     Slider {
@@ -857,6 +875,131 @@ Item {
                         text: Tr.t("Bloq Num activado al iniciar")
                         checked: Settings.s.numlock
                         onToggled: { Settings.s.numlock = !Settings.s.numlock; Settings.changed(); }
+                    }
+                }
+
+                // ════════ Notificaciones ════════
+                ColumnLayout {
+                    id: notif
+                    visible: page.section === "notif"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    property var history: []
+
+                    readonly property bool want: visible && page.active
+                    onWantChanged: if (want) histProc.running = true
+                    Process {
+                        id: histProc
+                        command: ["makoctl", "history", "-j"]
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                try { notif.history = JSON.parse(text).slice(0, 12); } catch (e) { notif.history = []; }
+                            }
+                        }
+                    }
+                    Timer { id: histRefresh; interval: 600; onTriggered: histProc.running = true }
+
+                    Toggle {
+                        text: Tr.t("No molestar")
+                        sub: Tr.t("No aparecen avisos (los urgentes sí). Se guardan en el historial.")
+                        checked: Ui.dnd
+                        onToggled: Ui.setDnd(!Ui.dnd)
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button { text: Tr.t("Mostrar la última otra vez"); onClicked: { Quickshell.execDetached(["makoctl", "restore"]); histRefresh.restart(); } }
+                        Button { text: Tr.t("Cerrar todas"); onClicked: { Quickshell.execDetached(["makoctl", "dismiss", "-a"]); histRefresh.restart(); } }
+                    }
+
+                    Heading { text: Tr.t("Recientes") }
+                    Repeater {
+                        model: notif.history
+                        delegate: RowLayout {
+                            id: nrow
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 10
+                            Rectangle {
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: 2
+                                implicitWidth: 28; implicitHeight: 28; radius: 8
+                                color: Theme.surface
+                                Label {
+                                    anchors.centerIn: parent
+                                    text: (nrow.modelData.app_name || "?").charAt(0).toUpperCase()
+                                    color: nrow.modelData.urgency === "critical" ? Theme.red : Theme.nix
+                                    font.bold: true
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: nrow.modelData.summary || ""; Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true }
+                                    Label { text: nrow.modelData.app_name || ""; color: Theme.faint; font.pixelSize: Theme.fontSize }
+                                }
+                                Hint {
+                                    visible: text !== ""
+                                    text: (nrow.modelData.body || "").replace(/<[^>]*>/g, "")
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+                    }
+                    Hint { visible: notif.history.length === 0; text: Tr.t("No hay notificaciones recientes.") }
+                }
+
+                // ════════ Barra y reloj ════════
+                ColumnLayout {
+                    visible: page.section === "bar"
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    // Vista previa del reloj
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 56
+                        radius: 10
+                        color: Theme.surface
+                        border.color: Theme.line
+                        SystemClock { id: prevClock; precision: SystemClock.Seconds }
+                        Label {
+                            anchors.centerIn: parent
+                            font.pixelSize: Theme.fontSize + 6
+                            font.bold: true
+                            text: Qt.locale(Tr.lang === "es" ? "es_ES" : "en_US").toString(prevClock.date,
+                                (Settings.s.clockDate ? "ddd d MMM  " : "")
+                                + (Settings.s.clock24 ? "HH:mm" : "h:mm") + (Settings.s.clockSeconds ? ":ss" : "")
+                                + (Settings.s.clock24 ? "" : " AP"))
+                        }
+                    }
+
+                    Heading { text: Tr.t("Reloj") }
+                    Toggle {
+                        text: Tr.t("Formato de 24 horas")
+                        checked: Settings.s.clock24
+                        onToggled: { Settings.s.clock24 = !Settings.s.clock24; Settings.save(); }
+                    }
+                    Toggle {
+                        text: Tr.t("Mostrar los segundos")
+                        checked: Settings.s.clockSeconds
+                        onToggled: { Settings.s.clockSeconds = !Settings.s.clockSeconds; Settings.save(); }
+                    }
+                    Toggle {
+                        text: Tr.t("Mostrar la fecha")
+                        checked: Settings.s.clockDate
+                        onToggled: { Settings.s.clockDate = !Settings.s.clockDate; Settings.save(); }
+                    }
+
+                    Heading { text: Tr.t("Barra") }
+                    Toggle {
+                        text: Tr.t("Mostrar CPU, RAM y disco")
+                        sub: Tr.t("Cada uno abre un desplegable con gráficas y lo que más gasta")
+                        checked: Settings.s.barStats
+                        onToggled: { Settings.s.barStats = !Settings.s.barStats; Settings.save(); }
                     }
                 }
 
@@ -1380,6 +1523,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 6
                     property var info: []
+                    property bool copied: false
 
                     readonly property bool wantInfo: visible && page.active
                     onWantInfoChanged: if (wantInfo) infoGet.running = true
@@ -1422,6 +1566,34 @@ Item {
                         current: Settings.s.uiLang
                         onPicked: v => Settings.setLang(v)
                     }
+
+                    Heading { text: Tr.t("Herramientas") }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button {
+                            text: Tr.t("Actualizar el sistema")
+                            onClicked: {
+                                Ui.launcherOpen = false;
+                                Quickshell.execDetached(["kitty", "--title", Tr.t("Actualizar el sistema"), "-e", "sh", page.appsScript, "update"]);
+                            }
+                        }
+                        Button {
+                            text: about.copied ? Tr.t("Copiado") : Tr.t("Copiar esta información")
+                            onClicked: {
+                                const t = about.info.map(x => Tr.t(x[0]) + ": " + (x.length > 2 ? Tr.t("%1 de %2 usados").arg(x[1]).arg(x[2]) : x[1])).join("\n");
+                                Quickshell.execDetached(["wl-copy", t]);
+                                about.copied = true;
+                                copiedReset.restart();
+                            }
+                            Timer { id: copiedReset; interval: 2000; onTriggered: about.copied = false }
+                        }
+                        Button {
+                            text: Tr.t("Atajos de teclado")
+                            onClicked: { Ui.launcherOpen = false; Niri.action("show-hotkey-overlay"); }
+                        }
+                    }
+                    Hint { text: Tr.t("Actualizar descarga las versiones nuevas de todo y las aplica (pide la contraseña; puede tardar).") }
 
                     Heading { text: Tr.t("Más opciones") }
                     Flow {

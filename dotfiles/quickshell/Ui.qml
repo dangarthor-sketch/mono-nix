@@ -20,7 +20,7 @@ Singleton {
         launcherOpen = true;
     }
 
-    // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth", "cpu", "ram", "disk")
+    // Menú desplegable de la barra abierto ("", "volume", "wifi", "bluetooth", "cpu", "ram", "disk", "wall")
     property string popup: ""
     property string popupScreen: ""
     property real popupX: 0
@@ -34,7 +34,7 @@ Singleton {
         popup = name;
     }
 
-    // qs ipc call panel open wifi|bluetooth|volume|cpu|ram|disk · qs ipc call panel close
+    // qs ipc call panel open wifi|bluetooth|volume|cpu|ram|disk|wall · qs ipc call panel close
     IpcHandler {
         target: "panel"
         function open(name: string): void {
@@ -46,6 +46,18 @@ Singleton {
         function close(): void { popup = ""; }
         // qs ipc call panel settings storage  → abre Ajustes en esa sección
         function settings(section: string): void { openSettings(section); }
+    }
+
+    // No molestar (modo de mako; el estado real se lee al arrancar)
+    property bool dnd: false
+    function setDnd(on) {
+        dnd = on;
+        Quickshell.execDetached(["makoctl", "mode", on ? "-a" : "-r", "do-not-disturb"]);
+    }
+    Process {
+        running: true
+        command: ["makoctl", "mode"]
+        stdout: StdioCollector { onStreamFinished: dnd = text.split("\n").indexOf("do-not-disturb") >= 0 }
     }
 
     // Apps fijadas en el dock (id del .desktop sin la extensión)
