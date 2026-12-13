@@ -42,7 +42,8 @@ Singleton {
             repo=$(dirname "$(cat "$HOME/.config/mono-nix/default-wallpaper" 2>/dev/null)")
             thumbs="\${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix/thumbs"
             mkdir -p "$1" "$2" "$thumbs"
-            command -v mpvpaper >/dev/null && echo "#anim" || echo "#noanim"
+            # mpvpaper va dentro de mono-wallpaper (con su ruta del store), no en el PATH
+            grep -q mpvpaper "$(command -v mono-wallpaper)" 2>/dev/null && echo "#anim" || echo "#noanim"
             find "$repo" "$1" "$2" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\
                 -o -iname '*.webp' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \\
                 -o -iname '*.avi' -o -iname '*.gif' \\) ! -iname '*lock*' 2>/dev/null | sort | while read -r f; do
