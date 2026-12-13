@@ -13,6 +13,9 @@
 <td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Barra con CPU, RAM y % de disco; menús de sonido, wifi y Bluetooth</sub></td>
 <td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix: barra con CPU, RAM y % de disco</sub></td>
+</tr>
 </table>
 
 Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** como segunda sesión y de respaldo en SDDM.
