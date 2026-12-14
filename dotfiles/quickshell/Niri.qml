@@ -18,13 +18,24 @@ Singleton {
     // la pantalla, en columnas o apiladas, no cuenta)
     function fillsScreen(screen) {
         root.rev; root.layoutRev;
-        if (!screen) return false;
-        const ws = workspaces.find(w => w.is_active && w.output === screen.name);
-        if (!ws || ws.active_window_id === null || ws.active_window_id === undefined) return false;
-        const win = windows[ws.active_window_id];
+        const win = activeWindow(screen);
         if (!win || win.is_floating || !win.layout || !win.layout.tile_size) return false;
         const t = win.layout.tile_size;
         return t[0] >= screen.width * 0.9 && t[1] >= screen.height * 0.8;
+    }
+
+    // Ventana activa del escritorio visible de esta pantalla (o null)
+    function activeWindow(screen) {
+        root.rev;
+        if (!screen) return null;
+        const ws = workspaces.find(w => w.is_active && w.output === screen.name);
+        if (!ws || ws.active_window_id === null || ws.active_window_id === undefined) return null;
+        return windows[ws.active_window_id] || null;
+    }
+
+    // ¿Es una terminal? Con una terminal activa, la barra de arriba no se oculta
+    function isTerminal(win) {
+        return !!win && /^(kitty|alacritty|foot|footclient|org\.wezfurlong\.wezterm|com\.mitchellh\.ghostty|org\.kde\.konsole|org\.gnome\.console|org\.gnome\.ptyxis|gnome-terminal-server|xterm|urxvt|st|tilix|terminator|xfce4-terminal|lxterminal)$/i.test(win.app_id || "");
     }
 
     function hasWindows(wsId) {
