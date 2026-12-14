@@ -29,7 +29,7 @@ Singleton {
     function togglePopup(name, item, screenName) {
         if (popup === name && popupScreen === screenName) { popup = ""; return; }
         const p = item.mapToItem(null, item.width / 2, 0);
-        popupX = p.x;
+        popupX = p.x + Theme.barSide;   // la barra flotante empieza a barSide del borde
         popupScreen = screenName;
         popup = name;
     }

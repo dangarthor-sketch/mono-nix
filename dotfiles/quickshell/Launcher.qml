@@ -216,7 +216,7 @@ PanelWindow {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.dockSize + Theme.dockMargin * 2
         width: Math.min(parent.width - 40, 720)
-        height: Math.min(parent.height - Theme.barHeight - Theme.dockSize - 40, 640)
+        height: Math.min(parent.height - Theme.barMargin - Theme.barHeight - Theme.dockSize - 40, 640)
         radius: 20
         border.color: "#1fffffff"
         clip: true
