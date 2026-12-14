@@ -1013,6 +1013,13 @@ Item {
                             Settings.save();
                         }
                     }
+                    Toggle {
+                        visible: !Ui.merged
+                        text: Tr.t("Ocultar el dock automáticamente")
+                        sub: Tr.t("Se esconde cuando hay ventanas y aparece al llevar el ratón a su borde. Desactivado, se queda siempre a la vista y las ventanas le dejan sitio.")
+                        checked: Settings.s.dockAutoHide
+                        onToggled: { Settings.s.dockAutoHide = !Settings.s.dockAutoHide; Settings.save(); }
+                    }
 
                     Heading { text: Tr.t("Barra") }
                     Toggle {

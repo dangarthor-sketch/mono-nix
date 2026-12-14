@@ -18,13 +18,29 @@ Singleton {
     // la pantalla, en columnas o apiladas, no cuenta)
     function fillsScreen(screen) {
         root.rev; root.layoutRev;
-        if (!screen) return false;
-        const ws = workspaces.find(w => w.is_active && w.output === screen.name);
-        if (!ws || ws.active_window_id === null || ws.active_window_id === undefined) return false;
-        const win = windows[ws.active_window_id];
+        const win = activeWindow(screen);
         if (!win || win.is_floating || !win.layout || !win.layout.tile_size) return false;
         const t = win.layout.tile_size;
         return t[0] >= screen.width * 0.9 && t[1] >= screen.height * 0.8;
+    }
+
+    // Ventana activa del escritorio visible de esta pantalla (o null)
+    function activeWindow(screen) {
+        root.rev;
+        if (!screen) return null;
+        const ws = workspaces.find(w => w.is_active && w.output === screen.name);
+        if (!ws || ws.active_window_id === null || ws.active_window_id === undefined) return null;
+        return windows[ws.active_window_id] || null;
+    }
+
+    // ¿La ventana activa de esta pantalla está en pantalla completa de verdad
+    // (vídeo, F11)? Tapa también la barra: mide lo mismo que la pantalla.
+    function isFullscreen(screen) {
+        root.rev; root.layoutRev;
+        const win = activeWindow(screen);
+        if (!win || win.is_floating || !win.layout || !win.layout.tile_size) return false;
+        const t = win.layout.tile_size;
+        return t[0] >= screen.width - 1 && t[1] >= screen.height - 1;
     }
 
     function hasWindows(wsId) {

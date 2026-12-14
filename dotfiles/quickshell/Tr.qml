@@ -250,6 +250,8 @@ Singleton {
         "Barra abajo, dock arriba": "Bar at the bottom, dock on top",
         "Todo junto abajo (escritorio estándar)": "All in one at the bottom (standard desktop)",
         "Todo junto arriba": "All in one on top",
+        "Ocultar el dock automáticamente": "Hide the dock automatically",
+        "Se esconde cuando hay ventanas y aparece al llevar el ratón a su borde. Desactivado, se queda siempre a la vista y las ventanas le dejan sitio.": "It hides when there are windows and shows up when you move the mouse to its edge. When off, it stays visible and windows leave room for it.",
         "Mostrar la fecha": "Show the date",
         "Mostrar la última otra vez": "Show the last one again",
         "Mostrar los segundos": "Show seconds",

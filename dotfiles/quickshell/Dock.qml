@@ -19,7 +19,11 @@ PanelWindow {
     // Grosor del dock: el de la barra si va dentro de ella
     readonly property int size: merged ? Ui.barSize : Theme.dockSize
     // Separación del borde (si comparte borde con la barra, va por encima de ella)
-    readonly property int gap: merged ? 0 : Theme.dockMargin + (edge === Ui.barPos ? Ui.barSize : 0)
+    // Mantener siempre visible (Ajustes → Barra y reloj): reserva su sitio y las
+    // ventanas no se le ponen debajo. Todo junto no cuenta: va con la barra.
+    readonly property bool keep: !merged && !Settings.s.dockAutoHide
+    // Si reserva sitio, niri ya lo coloca después de la barra; si no, se aparta él
+    readonly property int gap: merged ? 0 : Theme.dockMargin + (!keep && edge === Ui.barPos ? Ui.barSize : 0)
 
     // ── Que quepa siempre ──
     // Espacio a lo largo del dock: el ancho (o alto) de la pantalla menos la barra
@@ -37,51 +41,64 @@ PanelWindow {
         Math.floor((room - 16 - 30) / (items.length + 2)) - 4))
 
     // La ventana mide justo lo que la pastilla, centrada en su borde.
-    // Todo junto: ocupa todo el ancho por debajo de la barra y pinta su fondo.
+    // Todo junto: encima de la barra, justo después de su parte izquierda.
     anchors {
         bottom: edge === "bottom"; top: edge === "top"
-        left: edge === "left" || merged; right: edge === "right" || merged
+        left: edge === "left" || merged; right: edge === "right"
     }
     margins {
         bottom: edge === "bottom" ? gap : 0
         top: edge === "top" ? gap : 0
-        left: edge === "left" ? gap : 0
+        left: merged ? Ui.barLeftEnd + 12 : edge === "left" ? gap : 0
         right: edge === "right" ? gap : 0
     }
     implicitWidth: vertical ? size : pill.width
     implicitHeight: vertical ? pill.height : size
-    // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla
-    exclusionMode: ExclusionMode.Ignore
-    color: merged ? Theme.bg : "transparent"
+    // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla.
+    // Si se mantiene siempre, reserva su sitio (tamaño + margen).
+    exclusionMode: keep ? ExclusionMode.Auto : ExclusionMode.Ignore
+    color: "transparent"
     WlrLayershell.namespace: "quickshell-dock"
-    WlrLayershell.layer: merged ? WlrLayer.Bottom : WlrLayer.Top
+    // Todo junto: capa superior (encima de la barra). Esa capa no se mueve con
+    // el escritorio al cambiar de uno a otro, así que las apps se quedan quietas.
+    WlrLayershell.layer: merged ? WlrLayer.Overlay : WlrLayer.Top
+    // Oculto = sin ventana (cuando acaba la animación de salida)
+    visible: shown || reveal > 0.01
 
-    // Todo junto: línea fina del lado de las ventanas, como la barra
-    Rectangle {
-        visible: dock.merged
-        width: parent.width; height: 1
-        y: dock.edge === "top" ? parent.height - 1 : 0
-        color: Theme.line
-    }
-    // Oculto = sin ventana
-    visible: shown
+    // ── Animación de aparecer y desaparecer ──
+    // 0 = oculto, 1 = visible. El dock entra desde su borde mientras se hace
+    // visible y crece un poco; al ocultarse hace lo mismo al revés.
+    property real reveal: shown ? 1 : 0
+    // Todo junto no se anima: se queda quieto con la barra
+    Behavior on reveal { enabled: !dock.merged; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
     // o si el lanzador está abierto. Se esconde 0,6 s después de salir.
-    // Dentro de la barra ("todo junto") se ve siempre.
+    // Se ve siempre si se ha elegido mantenerlo, y dentro de la barra ("todo
+    // junto") también, salvo con una ventana en pantalla completa de verdad
+    // (vídeo, F11), que tapa la barra.
     readonly property bool workspaceEmpty: {
         Niri.rev;
         const ws = Niri.workspaces.find(w => w.is_active && dock.screen && w.output === dock.screen.name);
         return ws ? !Niri.hasWindows(ws.id) : false;
     }
     readonly property bool wantShown: pillHover.hovered || triggerHover.hovered
-                                      || workspaceEmpty || Ui.launcherOpen || merged
+                                      || workspaceEmpty || Ui.launcherOpen || keep
+                                      || (merged && !Niri.isFullscreen(dock.screen))
     property bool shown: true
+    // Al salir el ratón espera 0,6 s; al cambiar de escritorio (o abrir una
+    // ventana) se va casi enseguida, a la par que la animación de niri
+    readonly property bool hovering: pillHover.hovered || triggerHover.hovered
+    property double hoverEndedAt: 0
+    onHoveringChanged: if (!hovering) hoverEndedAt = Date.now()
     onWantShownChanged: {
         if (wantShown) { hideTimer.stop(); shown = true; }
-        else hideTimer.restart();
+        else {
+            hideTimer.interval = Date.now() - hoverEndedAt < 100 ? 600 : 150;
+            hideTimer.restart();
+        }
     }
     Component.onCompleted: if (!wantShown) hideTimer.restart()
     onShownChanged: {
@@ -108,7 +125,7 @@ PanelWindow {
     // (ventana aparte; dentro de la barra no hace falta)
     PanelWindow {
         screen: dock.screen
-        visible: !dock.merged
+        visible: !dock.merged && !dock.keep
         anchors { bottom: dock.edge === "bottom"; top: dock.edge === "top"; left: dock.edge === "left"; right: dock.edge === "right" }
         implicitWidth: dock.vertical ? 2 : Math.max(pill.width, 300)
         implicitHeight: dock.vertical ? Math.max(pill.height, 300) : 2
@@ -163,8 +180,16 @@ PanelWindow {
         id: pill
         // Centrado en su borde; todo junto: justo después de la parte izquierda
         // de la barra, como en un escritorio estándar
-        x: dock.merged ? Ui.barLeftEnd + 12 : (parent.width - width) / 2
+        x: (parent.width - width) / 2
         y: (parent.height - height) / 2
+        // Animación: transparencia, tamaño y un desplazamiento hacia su borde
+        opacity: dock.reveal
+        scale: 0.92 + 0.08 * dock.reveal
+        transform: Translate {
+            readonly property real off: (1 - dock.reveal) * 14
+            x: dock.edge === "left" ? -off : dock.edge === "right" ? off : 0
+            y: dock.edge === "top" ? -off : dock.edge === "bottom" ? off : 0
+        }
         width: dock.vertical ? dock.size : row.implicitWidth + 16
         height: dock.vertical ? row.implicitHeight + 16 : dock.size
         radius: 16

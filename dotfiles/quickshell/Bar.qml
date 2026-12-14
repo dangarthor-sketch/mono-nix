@@ -45,14 +45,6 @@ PanelWindow {
     }
     exclusionMode: autoHide ? ExclusionMode.Normal : ExclusionMode.Auto
     exclusiveZone: 0
-    // Todo junto: la barra queda encima del dock (que lleva el fondo y las apps)
-    // y solo recibe el ratón en sus dos lados; el centro es del dock
-    mask: Ui.merged ? sidesRegion : null
-    Region {
-        id: sidesRegion
-        Region { item: leftRow }
-        Region { item: rightRow }
-    }
 
     // Franja invisible en su borde (arriba o abajo) para hacerla aparecer al estar
     // oculta (ventana aparte y sin cristal)
@@ -102,10 +94,9 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            // Todo junto: el fondo lo pinta el dock, que va debajo con las apps
-            color: Ui.merged ? "transparent" : Theme.bg
+            color: Theme.bg
             // línea fina del lado de las ventanas para separarla de ellas
-            Rectangle { visible: !Ui.merged; width: parent.width; height: 1; y: Ui.barPos === "top" ? parent.height - 1 : 0; color: Theme.line }
+            Rectangle { width: parent.width; height: 1; y: Ui.barPos === "top" ? parent.height - 1 : 0; color: Theme.line }
         }
 
         // ── Izquierda: lanzador + escritorios + ventana activa ──
