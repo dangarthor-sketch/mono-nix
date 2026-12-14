@@ -26,14 +26,15 @@ PanelWindow {
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
-    // o si el lanzador está abierto. Se esconde 0,6 s después de salir.
+    // o si el lanzador está abierto o se pulsan
+    // los dos Shift (Ui.peek). Se esconde 0,6 s después de salir.
     readonly property bool workspaceEmpty: {
         Niri.rev;
         const ws = Niri.workspaces.find(w => w.is_active && dock.screen && w.output === dock.screen.name);
         return ws ? !Niri.hasWindows(ws.id) : false;
     }
     readonly property bool wantShown: pillHover.hovered || triggerHover.hovered
-                                      || workspaceEmpty || Ui.launcherOpen
+                                      || workspaceEmpty || Ui.launcherOpen || Ui.peek
     property bool shown: true
     onWantShownChanged: {
         if (wantShown) { hideTimer.stop(); shown = true; }

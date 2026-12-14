@@ -31,7 +31,7 @@ PanelWindow {
     // espacio y reaparece al llevar el ratón al borde de arriba.
     readonly property bool autoHide: Niri.fillsScreen(bar.screen)
     readonly property bool wantShown: !autoHide || contentHover.hovered || triggerHover.hovered
-                                      || Ui.launcherOpen
+                                      || Ui.launcherOpen || Ui.peek
                                       || (Ui.popup !== "" && Ui.popupScreen === bar.screen.name)
     property bool shown: true
     onWantShownChanged: {

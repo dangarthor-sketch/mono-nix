@@ -158,6 +158,9 @@ in
         // F14 (XF86Launch5): cerrar sesión
         XF86Launch5 hotkey-overlay-title="Cerrar sesión" { quit; }
         F14 { quit; }
+        // Los dos Shift a la vez: asomar barra y dock sobre una ventana a pantalla completa
+        Shift+Shift_R hotkey-overlay-title="Mostrar barra y dock (ambos Shift)" { spawn "qs" "ipc" "call" "docks" "peek"; }
+        Shift+Shift_L { spawn "qs" "ipc" "call" "docks" "peek"; }
         Mod+Shift+D hotkey-overlay-title="Lanzador en lista (fuzzel)" { spawn "fuzzel"; }
         Mod+E hotkey-overlay-title="Archivos (Dolphin)" { spawn "dolphin"; }
         Mod+B hotkey-overlay-title="Navegador (Brave)" { spawn "brave"; }

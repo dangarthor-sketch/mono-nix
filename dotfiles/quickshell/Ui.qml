@@ -49,6 +49,21 @@ Singleton {
         function settings(section: string): void { openSettings(section); }
     }
 
+    // "Asomar" barra y dock aunque una ventana ocupe toda la pantalla
+    // (los dos Shift a la vez, atajo de niri). Se esconden solos a los 4 s;
+    // si el ratón está encima siguen visibles por su propio hover.
+    property bool peek: false
+    onPeekChanged: if (peek) peekTimer.restart(); else peekTimer.stop()
+    Timer { id: peekTimer; interval: 4000; onTriggered: peek = false }
+
+    // qs ipc call docks peek (alterna) · show · hide
+    IpcHandler {
+        target: "docks"
+        function peek(): void { Ui.peek = !Ui.peek; }
+        function show(): void { Ui.peek = true; peekTimer.restart(); }
+        function hide(): void { Ui.peek = false; }
+    }
+
     // No molestar (modo de mako; el estado real se lee al arrancar)
     property bool dnd: false
     function setDnd(on) {
