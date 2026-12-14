@@ -8,6 +8,10 @@ Singleton {
     readonly property color bgBar: "#d90a0a0a"
     readonly property color surface: "#1e1e1e"
     readonly property color line: "#14ffffff"
+    // Cristal (barra y dock cuando el fondo es claro): transparente y con desenfoque detrás
+    readonly property color bgGlass: "#590a0a0a"
+    readonly property color surfaceGlass: "#1affffff"
+    readonly property color lineGlass: "#38ffffff"
     readonly property color fg: "#ebebeb"
     readonly property color dim: "#8c8c8c"
     readonly property color faint: "#4a4a4a"

@@ -32,6 +32,7 @@
     fuzzel              # lanzador de apps
     swaybg              # fondo de pantalla
     ffmpegthumbnailer   # miniaturas de los fondos animados (vídeo)
+    imagemagick         # mide si el fondo es claro (barra y dock de cristal)
     swayidle            # apagar pantalla por inactividad
     wlsunset            # luz nocturna (Ajustes → Pantalla)
     playerctl           # teclas multimedia

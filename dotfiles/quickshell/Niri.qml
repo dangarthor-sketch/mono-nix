@@ -11,6 +11,21 @@ Singleton {
     property var windows: ({})       // id -> ventana
     property var focusedWindow: null
     property int rev: 0              // cambia cuando cambian las ventanas
+    property int layoutRev: 0        // cambia cuando cambia el tamaño de alguna ventana
+
+    // ¿La ventana activa del escritorio visible de esta pantalla ocupa toda la pantalla?
+    // (una sola ventana a todo lo ancho y casi todo lo alto; si varias comparten
+    // la pantalla, en columnas o apiladas, no cuenta)
+    function fillsScreen(screen) {
+        root.rev; root.layoutRev;
+        if (!screen) return false;
+        const ws = workspaces.find(w => w.is_active && w.output === screen.name);
+        if (!ws || ws.active_window_id === null || ws.active_window_id === undefined) return false;
+        const win = windows[ws.active_window_id];
+        if (!win || win.is_floating || !win.layout || !win.layout.tile_size) return false;
+        const t = win.layout.tile_size;
+        return t[0] >= screen.width * 0.9 && t[1] >= screen.height * 0.8;
+    }
 
     function hasWindows(wsId) {
         root.rev;
@@ -70,6 +85,12 @@ Singleton {
             delete windows[id];
             if (focusedWindow && focusedWindow.id === id) focusedWindow = null;
             rev++;
+        } else if (ev.WindowLayoutsChanged) {
+            for (const ch of ev.WindowLayoutsChanged.changes) {
+                const w = windows[ch[0]];
+                if (w) w.layout = ch[1];
+            }
+            layoutRev++;
         } else if (ev.WindowFocusChanged) {
             const id = ev.WindowFocusChanged.id;
             focusedWindow = (id !== null && id !== undefined) ? (windows[id] || null) : null;

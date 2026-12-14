@@ -20,6 +20,10 @@ PanelWindow {
     // Solo la pastilla (o la franja inferior si está oculto) recibe el ratón
     mask: Region { item: dock.shown ? pill : trigger }
 
+    // Transparente (cristal) si el fondo es claro; desenfoque solo en la pastilla visible
+    readonly property bool glass: Wallpapers.light
+    BackgroundEffect.blurRegion: Region { item: dock.glass && dock.shown ? pill : null; radius: 16 }
+
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
     // o si el lanzador está abierto. Se esconde 0,6 s después de salir.
@@ -102,8 +106,9 @@ PanelWindow {
         width: row.implicitWidth + 16
         height: Theme.dockSize
         radius: 16
-        color: Theme.bgBar
-        border.color: Theme.line
+        color: dock.glass ? Theme.bgGlass : Theme.bgBar
+        border.color: dock.glass ? Theme.lineGlass : Theme.line
+        Behavior on color { ColorAnimation { duration: 300 } }
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
