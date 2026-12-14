@@ -10,8 +10,7 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    // La ventana mide justo lo que la pastilla (centrada abajo): niri pinta el
-    // cristal ("xray") en toda la ventana, así que no debe sobrar nada
+    // La ventana mide justo lo que la pastilla (centrada abajo)
     anchors { bottom: true }
     margins { bottom: Theme.dockMargin }
     implicitWidth: pill.width
@@ -21,11 +20,11 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.layer: WlrLayer.Top
-    // Oculto = sin ventana, para que el cristal no deje un rectángulo de fondo
+    // Oculto = sin ventana
     visible: shown
 
-    // Transparente (cristal) si el fondo es claro: muestra desenfocado el fondo
-    // de pantalla que tiene detrás (regla "xray" de quickshell-dock en home/niri.nix)
+    // Transparente (cristal) si el fondo es claro: muestra desenfocado lo que
+    // tiene justo detrás (la ventana o el fondo)
     readonly property bool glass: Wallpapers.light
     BackgroundEffect.blurRegion: Region { item: dock.glass ? pill : null; radius: 16 }
 

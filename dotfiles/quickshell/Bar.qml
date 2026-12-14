@@ -16,13 +16,12 @@ PanelWindow {
     screen: modelData
 
     // Flotante: separada de los bordes y en forma de píldora. La ventana mide
-    // justo lo que la píldora: niri pinta el cristal (fondo de pantalla
-    // desenfocado, "xray") en toda la ventana, así que no debe sobrar nada.
+    // justo lo que la píldora.
     anchors { top: true; left: true; right: true }
     margins { top: Theme.barMargin; left: Theme.barSide; right: Theme.barSide }
     implicitHeight: Theme.barHeight
     color: "transparent"
-    // Oculta = sin ventana, para que el cristal no deje una franja de fondo
+    // Oculta = sin ventana
     visible: shown
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
@@ -48,8 +47,8 @@ PanelWindow {
     exclusionMode: autoHide ? ExclusionMode.Normal : ExclusionMode.Auto
     exclusiveZone: 0
 
-    // Transparente (cristal) si el fondo es claro: muestra desenfocado el fondo
-    // de pantalla que tiene detrás (regla "xray" de quickshell-bar en home/niri.nix)
+    // Transparente (cristal) si el fondo es claro: muestra desenfocado lo que
+    // tiene justo detrás (la ventana o el fondo)
     readonly property bool glass: Wallpapers.light
     BackgroundEffect.blurRegion: Region { item: bar.glass ? content : null; radius: Theme.barHeight / 2 }
 
