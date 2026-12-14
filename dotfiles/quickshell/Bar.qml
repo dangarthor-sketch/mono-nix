@@ -29,11 +29,8 @@ PanelWindow {
     // Se esconde si una sola ventana ocupa toda la pantalla (p. ej. el navegador
     // maximizado); si varias comparten la pantalla, se queda. Entonces no reserva
     // espacio y reaparece al llevar el ratón al borde de arriba.
-    // Excepción: con una terminal activa a pantalla completa la barra se queda a la
-    // vista, pero por encima de la terminal (sin hacerla más pequeña).
     readonly property bool autoHide: Niri.fillsScreen(bar.screen)
-    readonly property bool terminalActive: Niri.isTerminal(Niri.activeWindow(bar.screen))
-    readonly property bool wantShown: !autoHide || terminalActive || contentHover.hovered || triggerHover.hovered
+    readonly property bool wantShown: !autoHide || contentHover.hovered || triggerHover.hovered
                                       || Ui.launcherOpen
                                       || (Ui.popup !== "" && Ui.popupScreen === bar.screen.name)
     property bool shown: true
