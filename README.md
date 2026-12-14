@@ -169,7 +169,7 @@ Qué pasa con lo que ya tenías:
 - **Archivos de configuración que ya existían** (`~/.bashrc`, kitty…): home-manager los renombra a `*.hm-backup` en vez de fallar.
 - **Espacio en disco:** la generación antigua, con tu escritorio de antes, se queda en el disco y te sirve para volver atrás. Cuando veas que todo funciona, libera el espacio con `sudo nix-collect-garbage -d`.
 
-> El `hardware-configuration.nix` es específico de cada máquina (discos, módulos): genera siempre el tuyo. Mientras quede el marcador del repo, la compilación se para con un aviso.
+> El `hardware-configuration.nix` es específico de cada máquina (discos, módulos): genera siempre el tuyo. Mientras quede el marcador del repo, la configuración se construye (y `nix flake check` pasa), pero avisa y se niega a instalarse o aplicarse.
 > Los flakes solo ven archivos añadidos a git: haz `git add` de lo nuevo antes de reconstruir.
 > El aviso `warning: Git tree ... is dirty` solo significa que hay cambios sin commit (tu usuario y tu hardware): no impide nada. El commit del paso anterior lo quita. **No hagas `git push`** de ese commit: tu `hardware-configuration.nix` es solo de tu equipo.
 

@@ -178,7 +178,7 @@ What happens to what you already had:
 - **Existing config files** (`~/.bashrc`, kitty…): home-manager renames them to `*.hm-backup` instead of failing.
 - **Disk space:** the old generation, with your previous desktop, stays on disk so you can roll back. Once everything works, free the space with `sudo nix-collect-garbage -d`.
 
-> `hardware-configuration.nix` is specific to each machine (disks, modules): always generate your own. While the repo's placeholder is still there, the build stops with a warning.
+> `hardware-configuration.nix` is specific to each machine (disks, modules): always generate your own. While the repo's placeholder is still there, the configuration builds (and `nix flake check` passes), but it warns and refuses to be installed or applied.
 > Flakes only see files added to git: `git add` anything new before rebuilding.
 > The `warning: Git tree ... is dirty` message only means there are uncommitted changes (your user and your hardware): it doesn't block anything. The commit in the previous step silences it. **Don't `git push`** that commit: your `hardware-configuration.nix` belongs to your machine only.
 
