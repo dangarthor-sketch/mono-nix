@@ -112,6 +112,17 @@ in
         place-within-backdrop true
     }
 
+    // Barra y dock de cristal: muestran (desenfocado) el fondo de pantalla que
+    // tienen detrás, no las ventanas. Sus ventanas miden justo lo que la píldora,
+    // con las mismas esquinas (16) que en Bar.qml y Dock.qml.
+    layer-rule {
+        match namespace="^quickshell-(bar|dock)$"
+        geometry-corner-radius 16
+        background-effect {
+            xray true
+        }
+    }
+
     // Esquinas redondeadas para todas las ventanas
     window-rule {
         geometry-corner-radius 10

@@ -15,13 +15,15 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    // Flotante: separada de los bordes y en forma de píldora. La ventana empieza
-    // en el borde de arriba (para poder hacerla aparecer al ocultarse) y la
-    // píldora queda Theme.barMargin por debajo.
+    // Flotante: separada de los bordes y en forma de píldora. La ventana mide
+    // justo lo que la píldora: niri pinta el cristal (fondo de pantalla
+    // desenfocado, "xray") en toda la ventana, así que no debe sobrar nada.
     anchors { top: true; left: true; right: true }
-    margins { left: Theme.barSide; right: Theme.barSide }
-    implicitHeight: Theme.barMargin + Theme.barHeight
+    margins { top: Theme.barMargin; left: Theme.barSide; right: Theme.barSide }
+    implicitHeight: Theme.barHeight
     color: "transparent"
+    // Oculta = sin ventana, para que el cristal no deje una franja de fondo
+    visible: shown
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
 
@@ -45,16 +47,23 @@ PanelWindow {
     }
     exclusionMode: autoHide ? ExclusionMode.Normal : ExclusionMode.Auto
     exclusiveZone: 0
-    mask: Region { item: bar.shown ? content : trigger }
 
-    // Transparente (cristal) si el fondo es claro; desenfoque solo en la píldora
+    // Transparente (cristal) si el fondo es claro: muestra desenfocado el fondo
+    // de pantalla que tiene detrás (regla "xray" de quickshell-bar en home/niri.nix)
     readonly property bool glass: Wallpapers.light
-    BackgroundEffect.blurRegion: Region { item: bar.glass && bar.shown ? content : null; radius: Theme.barHeight / 2 }
+    BackgroundEffect.blurRegion: Region { item: bar.glass ? content : null; radius: Theme.barHeight / 2 }
 
-    Item {
-        id: trigger
-        anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: 3
+    // Franja invisible en el borde de arriba para hacerla aparecer al estar
+    // oculta (ventana aparte y sin cristal)
+    PanelWindow {
+        screen: bar.screen
+        anchors { top: true; left: true; right: true }
+        implicitHeight: 2
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        visible: bar.autoHide
+        WlrLayershell.namespace: "quickshell-edge"
+        WlrLayershell.layer: WlrLayer.Top
         HoverHandler { id: triggerHover }
     }
 
@@ -84,15 +93,11 @@ PanelWindow {
     // Mantener vivos los datos del sink de audio por defecto
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
 
-    // Contenido de la barra: se desliza hacia arriba al ocultarse
+    // Contenido de la barra
     Item {
         id: content
         width: parent.width
         height: Theme.barHeight
-        y: bar.shown ? Theme.barMargin : -height - 2
-        opacity: bar.shown ? 1 : 0
-        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
         HoverHandler { id: contentHover }
 
         Rectangle {

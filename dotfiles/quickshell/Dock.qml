@@ -10,19 +10,24 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    anchors { bottom: true; left: true; right: true }
-    implicitHeight: Theme.dockSize + Theme.dockMargin * 2
+    // La ventana mide justo lo que la pastilla (centrada abajo): niri pinta el
+    // cristal ("xray") en toda la ventana, así que no debe sobrar nada
+    anchors { bottom: true }
+    margins { bottom: Theme.dockMargin }
+    implicitWidth: pill.width
+    implicitHeight: Theme.dockSize
     // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.layer: WlrLayer.Top
-    // Solo la pastilla (o la franja inferior si está oculto) recibe el ratón
-    mask: Region { item: dock.shown ? pill : trigger }
+    // Oculto = sin ventana, para que el cristal no deje un rectángulo de fondo
+    visible: shown
 
-    // Transparente (cristal) si el fondo es claro; desenfoque solo en la pastilla visible
+    // Transparente (cristal) si el fondo es claro: muestra desenfocado el fondo
+    // de pantalla que tiene detrás (regla "xray" de quickshell-dock en home/niri.nix)
     readonly property bool glass: Wallpapers.light
-    BackgroundEffect.blurRegion: Region { item: dock.glass && dock.shown ? pill : null; radius: 16 }
+    BackgroundEffect.blurRegion: Region { item: dock.glass ? pill : null; radius: 16 }
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
@@ -50,11 +55,16 @@ PanelWindow {
     }
 
     // Franja invisible en el borde inferior para hacer aparecer el dock
-    Item {
-        id: trigger
-        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        width: Math.max(pill.width, 300)
-        height: 3
+    // (ventana aparte y sin cristal)
+    PanelWindow {
+        screen: dock.screen
+        anchors { bottom: true }
+        implicitWidth: Math.max(pill.width, 300)
+        implicitHeight: 2
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.namespace: "quickshell-edge"
+        WlrLayershell.layer: WlrLayer.Top
         HoverHandler { id: triggerHover }
     }
 
@@ -102,8 +112,6 @@ PanelWindow {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: dock.shown ? Theme.dockMargin : -(Theme.dockSize + 4)
-        opacity: dock.shown ? 1 : 0
         width: row.implicitWidth + 16
         height: Theme.dockSize
         radius: 16
@@ -112,8 +120,6 @@ PanelWindow {
         Behavior on color { ColorAnimation { duration: 300 } }
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
 
         HoverHandler { id: pillHover }
 
