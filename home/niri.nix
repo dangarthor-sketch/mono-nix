@@ -112,13 +112,6 @@ in
         place-within-backdrop true
     }
 
-    // Barra y dock de cristal: muestran desenfocado lo que tienen justo detrás
-    // (la ventana o el fondo). Mismas esquinas (16) que en Bar.qml y Dock.qml.
-    layer-rule {
-        match namespace="^quickshell-(bar|dock)$"
-        geometry-corner-radius 16
-    }
-
     // Esquinas redondeadas para todas las ventanas
     window-rule {
         geometry-corner-radius 10

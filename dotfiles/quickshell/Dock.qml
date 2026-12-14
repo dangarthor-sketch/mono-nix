@@ -23,10 +23,6 @@ PanelWindow {
     // Oculto = sin ventana
     visible: shown
 
-    // Transparente (cristal) si el fondo es claro: muestra desenfocado lo que
-    // tiene justo detrás (la ventana o el fondo)
-    readonly property bool glass: Wallpapers.light
-    BackgroundEffect.blurRegion: Region { item: dock.glass ? pill : null; radius: 16 }
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
@@ -114,9 +110,9 @@ PanelWindow {
         width: row.implicitWidth + 16
         height: Theme.dockSize
         radius: 16
-        color: dock.glass ? Theme.bgGlass : Theme.bgBar
-        border.color: dock.glass ? Theme.lineGlass : Theme.line
-        Behavior on color { ColorAnimation { duration: 300 } }
+        // Burbuja invisible: solo se ven los iconos
+        color: "transparent"
+        border.color: "transparent"
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 

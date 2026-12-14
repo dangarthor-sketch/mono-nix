@@ -15,10 +15,8 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    // Flotante: separada de los bordes y en forma de píldora. La ventana mide
-    // justo lo que la píldora.
+    // Fina, cuadrada y pegada a los bordes, del color del tema
     anchors { top: true; left: true; right: true }
-    margins { top: Theme.barMargin; left: Theme.barSide; right: Theme.barSide }
     implicitHeight: Theme.barHeight
     color: "transparent"
     // Oculta = sin ventana
@@ -47,11 +45,6 @@ PanelWindow {
     exclusionMode: autoHide ? ExclusionMode.Normal : ExclusionMode.Auto
     exclusiveZone: 0
 
-    // Transparente (cristal) si el fondo es claro: muestra desenfocado lo que
-    // tiene justo detrás (la ventana o el fondo)
-    readonly property bool glass: Wallpapers.light
-    BackgroundEffect.blurRegion: Region { item: bar.glass ? content : null; radius: Theme.barHeight / 2 }
-
     // Franja invisible en el borde de arriba para hacerla aparecer al estar
     // oculta (ventana aparte y sin cristal)
     PanelWindow {
@@ -77,11 +70,10 @@ PanelWindow {
         default property alias content: row.data
         property alias spacing: row.spacing
         implicitWidth: row.implicitWidth + 20
-        implicitHeight: Theme.barHeight - 8
+        implicitHeight: Theme.barHeight - 6
         radius: height / 2
-        color: bar.glass ? Theme.surfaceGlass : Theme.surface
-        border.color: bar.glass ? Theme.lineGlass : Theme.line
-        Behavior on color { ColorAnimation { duration: 300 } }
+        color: Theme.surface
+        border.color: Theme.line
         RowLayout {
             id: row
             anchors.centerIn: parent
@@ -101,10 +93,9 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
-            color: bar.glass ? Theme.bgGlass : Theme.bgBar
-            border.color: bar.glass ? Theme.lineGlass : "#1fffffff"
-            Behavior on color { ColorAnimation { duration: 300 } }
+            color: Theme.bg
+            // línea fina abajo para separarla de las ventanas
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.line }
         }
 
         // ── Izquierda: lanzador + escritorios + ventana activa ──
@@ -165,7 +156,7 @@ PanelWindow {
             anchors { right: clock.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
             implicitWidth: implicitHeight
             readonly property bool open: Ui.popup === "wall" && Ui.popupScreen === bar.screen.name
-            color: open ? Theme.nixDark : bar.glass ? Theme.surfaceGlass : Theme.surface
+            color: open ? Theme.nixDark : Theme.surface
             Label { text: "󰸉"; color: wallPill.open ? Theme.fg : Theme.nix }
             MouseArea {
                 parent: wallPill

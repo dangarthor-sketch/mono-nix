@@ -8,10 +8,6 @@ Singleton {
     readonly property color bgBar: "#d90a0a0a"
     readonly property color surface: "#1e1e1e"
     readonly property color line: "#14ffffff"
-    // Cristal (barra y dock cuando el fondo es claro): transparente y con desenfoque detrás
-    readonly property color bgGlass: "#590a0a0a"
-    readonly property color surfaceGlass: "#1affffff"
-    readonly property color lineGlass: "#38ffffff"
     readonly property color fg: "#ebebeb"
     readonly property color dim: "#8c8c8c"
     readonly property color faint: "#4a4a4a"
@@ -22,10 +18,10 @@ Singleton {
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property int fontSize: 10
-    readonly property int barHeight: 32
-    // Barra flotante: separación del borde superior y de los lados
-    readonly property int barMargin: 6
-    readonly property int barSide: 10
+    // Barra de arriba: fina, cuadrada y pegada a los bordes
+    readonly property int barHeight: 26
+    readonly property int barMargin: 0
+    readonly property int barSide: 0
     readonly property int dockSize: 56
     readonly property int dockMargin: 8
 }

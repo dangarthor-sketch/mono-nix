@@ -74,39 +74,4 @@ Singleton {
     }
 
     function set(p) { Settings.setWallpaper(p); }
-
-    // ── ¿Es claro el fondo? ──
-    // Brillo medio (0–1) de todo el fondo. Con fondo claro, la barra y el dock
-    // se vuelven transparentes (cristal); con fondo oscuro, sólidos.
-    // Sin ImageMagick se quedan sólidos.
-    property real luma: 0
-    readonly property bool light: luma > 0.35
-    onCurrentChanged: lumaProc.measure()
-    Component.onCompleted: lumaProc.measure()
-
-    Process {
-        id: lumaProc
-        function measure() {
-            if (root.current === "") return;
-            running = false;
-            command = ["sh", "-c", `
-                f="$1"
-                command -v magick >/dev/null || exit 0
-                case "$(printf '%s' "$f" | tr 'A-Z' 'a-z')" in
-                    *.mp4|*.webm|*.mkv|*.mov|*.avi|*.gif)
-                        t="\${XDG_RUNTIME_DIR:-/tmp}/mono-wall-luma.jpg"
-                        ffmpegthumbnailer -i "$f" -o "$t" -s 320 -t 10% >/dev/null 2>&1 || exit 0
-                        f="$t" ;;
-                esac
-                magick "$f[0]" -resize 160x90! -colorspace Gray -format '%[fx:mean]' info: 2>/dev/null`,
-                "sh", root.current];
-            running = true;
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const v = Number(text.trim());
-                root.luma = text.trim() !== "" && !isNaN(v) ? v : 0;
-            }
-        }
-    }
 }
