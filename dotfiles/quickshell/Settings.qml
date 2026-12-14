@@ -61,6 +61,9 @@ Singleton {
             property bool clockSeconds: false
             property bool clockDate: true
             property bool barStats: true
+            // Posición: barra "top" o "bottom"; dock "bottom", "left", "right" o "top"
+            property string barPos: "top"
+            property string dockPos: "bottom"
             // Luz nocturna (wlsunset): "off", "auto" (de 20:00 a 7:00) o "on"
             property string nightMode: "off"
             property int nightTemp: 4000

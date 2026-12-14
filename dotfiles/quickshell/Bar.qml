@@ -16,8 +16,8 @@ PanelWindow {
     screen: modelData
 
     // Fina, cuadrada y pegada a los bordes, del color del tema
-    anchors { top: true; left: true; right: true }
-    implicitHeight: Theme.barHeight
+    anchors { top: Ui.barPos === "top"; bottom: Ui.barPos === "bottom"; left: true; right: true }
+    implicitHeight: Ui.barSize
     color: "transparent"
     // Oculta = sin ventana
     visible: shown
@@ -28,7 +28,8 @@ PanelWindow {
     // Se esconde si una sola ventana ocupa toda la pantalla (p. ej. el navegador
     // maximizado); si varias comparten la pantalla, se queda. Entonces no reserva
     // espacio y reaparece al llevar el ratón al borde de arriba.
-    readonly property bool autoHide: Niri.fillsScreen(bar.screen)
+    // (todo junto: como en un escritorio estándar, no se oculta nunca)
+    readonly property bool autoHide: !Ui.merged && Niri.fillsScreen(bar.screen)
     readonly property bool wantShown: !autoHide || contentHover.hovered || triggerHover.hovered
                                       || Ui.launcherOpen
                                       || (Ui.popup !== "" && Ui.popupScreen === bar.screen.name)
@@ -44,12 +45,20 @@ PanelWindow {
     }
     exclusionMode: autoHide ? ExclusionMode.Normal : ExclusionMode.Auto
     exclusiveZone: 0
+    // Todo junto: la barra queda encima del dock (que lleva el fondo y las apps)
+    // y solo recibe el ratón en sus dos lados; el centro es del dock
+    mask: Ui.merged ? sidesRegion : null
+    Region {
+        id: sidesRegion
+        Region { item: leftRow }
+        Region { item: rightRow }
+    }
 
-    // Franja invisible en el borde de arriba para hacerla aparecer al estar
+    // Franja invisible en su borde (arriba o abajo) para hacerla aparecer al estar
     // oculta (ventana aparte y sin cristal)
     PanelWindow {
         screen: bar.screen
-        anchors { top: true; left: true; right: true }
+        anchors { top: Ui.barPos === "top"; bottom: Ui.barPos === "bottom"; left: true; right: true }
         implicitHeight: 2
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -88,19 +97,23 @@ PanelWindow {
     Item {
         id: content
         width: parent.width
-        height: Theme.barHeight
+        height: Ui.barSize
         HoverHandler { id: contentHover }
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.bg
-            // línea fina abajo para separarla de las ventanas
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.line }
+            // Todo junto: el fondo lo pinta el dock, que va debajo con las apps
+            color: Ui.merged ? "transparent" : Theme.bg
+            // línea fina del lado de las ventanas para separarla de ellas
+            Rectangle { visible: !Ui.merged; width: parent.width; height: 1; y: Ui.barPos === "top" ? parent.height - 1 : 0; color: Theme.line }
         }
 
         // ── Izquierda: lanzador + escritorios + ventana activa ──
         RowLayout {
+            id: leftRow
             anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
+            onWidthChanged: Ui.barLeftEnd = x + width
+            Component.onCompleted: Ui.barLeftEnd = x + width
             spacing: 8
 
             Pill {
@@ -119,6 +132,7 @@ PanelWindow {
             }
 
             Pill {
+                id: wsPill
                 spacing: 6
                 Repeater {
                     model: Niri.workspaces.filter(w => !bar.screen || w.output === bar.screen.name)
@@ -143,7 +157,10 @@ PanelWindow {
             }
 
             Label {
-                Layout.maximumWidth: bar.width / 3
+                visible: !Ui.merged          // todo junto: ahí van las apps
+                // Solo el hueco libre hasta el botón de fondos: nunca pisa el centro
+                Layout.maximumWidth: Math.max(0, wallPill.x - 16 - leftRow.x
+                                              - launcher.width - wsPill.width - 2 * leftRow.spacing)
                 elide: Text.ElideRight
                 color: Theme.dim
                 text: Niri.focusedWindow ? (Niri.focusedWindow.title || Niri.focusedWindow.app_id || "") : ""
@@ -153,6 +170,7 @@ PanelWindow {
         // ── Centro: botón de fondos (a la izquierda del reloj) + reloj ──
         Pill {
             id: wallPill
+            visible: !Ui.merged
             anchors { right: clock.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
             implicitWidth: implicitHeight
             readonly property bool open: Ui.popup === "wall" && Ui.popupScreen === bar.screen.name
@@ -169,6 +187,7 @@ PanelWindow {
         // ── Centro: reloj ──
         Label {
             id: clock
+            visible: !Ui.merged          // todo junto: el reloj va a la derecha
             anchors.centerIn: parent
             font.bold: true
             SystemClock { id: sysClock; precision: Settings.s.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
@@ -181,7 +200,10 @@ PanelWindow {
 
         // ── Derecha: bandeja, CPU/RAM, volumen, batería ──
         RowLayout {
+            id: rightRow
             anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+            onXChanged: Ui.barRightStart = x
+            Component.onCompleted: Ui.barRightStart = x
             spacing: 8
 
             Pill {
@@ -339,6 +361,15 @@ PanelWindow {
                            : batt.pct > 30 ? "󰁽" : batt.pct > 15 ? "󰁻" : "󰂃")
                           + " " + Math.round(batt.pct) + "%"
                 }
+            }
+
+            // Todo junto: reloj al final, como en un escritorio estándar
+            Label {
+                visible: Ui.merged
+                Layout.leftMargin: 2
+                Layout.rightMargin: 6
+                font.bold: true
+                text: clock.text
             }
         }
     }

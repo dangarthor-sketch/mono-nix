@@ -42,6 +42,25 @@ PanelWindow {
     // ── Datos ──
     readonly property string userName: Quickshell.env("USER") || ""
     property string fullName: userName
+    // ── Dónde se abre ──
+    // Junto al dock, en el hueco que dejan libre la barra y el dock:
+    // encima si está abajo, debajo si está arriba, al lado si está a un lado y,
+    // todo junto, en la esquina del botón de apps (como un menú de inicio).
+    readonly property real freeW: width - Ui.reservedLeft - Ui.reservedRight
+    readonly property real freeH: height - Ui.reservedTop - Ui.reservedBottom
+    readonly property real panelX: Ui.merged ? 8
+        : Ui.dockPos === "left" ? Ui.reservedLeft
+        : Ui.dockPos === "right" ? width - Ui.reservedRight - panel.width
+        : Ui.reservedLeft + (freeW - panel.width) / 2
+    readonly property real panelY: Ui.merged ? (Ui.barPos === "bottom" ? height - Ui.reservedBottom - 8 - panel.height
+                                                                   : Ui.reservedTop + 8)
+        : Ui.dockPos === "top" ? Ui.reservedTop
+        : Ui.dockPos === "bottom" ? height - Ui.reservedBottom - panel.height
+        : Ui.reservedTop + (freeH - panel.height) / 2
+    // Hacia dónde entra al abrirse (desde el lado del dock)
+    readonly property point slideDir: Ui.dockPos === "left" ? Qt.point(-1, 0)
+        : Ui.dockPos === "right" ? Qt.point(1, 0)
+        : (Ui.dockPos === "top" || (Ui.merged && Ui.barPos === "top")) ? Qt.point(0, -1) : Qt.point(0, 1)
     readonly property string firstName: fullName.split(" ")[0]
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -212,11 +231,12 @@ PanelWindow {
     // ── Panel ──
     Rectangle {
         id: panel
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.dockSize + Theme.dockMargin * 2
-        width: Math.min(parent.width - 40, 720)
-        height: Math.min(parent.height - Theme.barMargin - Theme.barHeight - Theme.dockSize - 40, 640)
+        x: menu.panelX
+        y: menu.panelY
+        property real slide: 0
+        transform: Translate { x: menu.slideDir.x * panel.slide; y: menu.slideDir.y * panel.slide }
+        width: Math.min(menu.freeW - 40, 720)
+        height: Math.min(menu.freeH - 40, 640)
         radius: 20
         border.color: "#1fffffff"
         clip: true
@@ -242,9 +262,7 @@ PanelWindow {
         ParallelAnimation {
             id: openAnim
             NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 150 }
-            NumberAnimation { target: panel; property: "anchors.bottomMargin"
-                              from: Theme.dockSize + Theme.dockMargin * 2 - 30
-                              to: Theme.dockSize + Theme.dockMargin * 2
+            NumberAnimation { target: panel; property: "slide"; from: 30; to: 0
                               duration: 220; easing.type: Easing.OutCubic }
         }
 

@@ -994,6 +994,26 @@ Item {
                         onToggled: { Settings.s.clockDate = !Settings.s.clockDate; Settings.save(); }
                     }
 
+                    Heading { text: Tr.t("Distribución") }
+                    Choice {
+                        options: [
+                            { label: Tr.t("Barra arriba, dock abajo"), value: "top/bottom" },
+                            { label: Tr.t("Barra arriba, dock a la izquierda"), value: "top/left" },
+                            { label: Tr.t("Barra arriba, dock a la derecha"), value: "top/right" },
+                            { label: Tr.t("Barra abajo, dock a la izquierda"), value: "bottom/left" },
+                            { label: Tr.t("Barra abajo, dock arriba"), value: "bottom/top" },
+                            { label: Tr.t("Todo junto abajo (escritorio estándar)"), value: "bottom/bar" },
+                            { label: Tr.t("Todo junto arriba"), value: "top/bar" }
+                        ]
+                        current: Ui.barPos + "/" + Ui.dockPos
+                        onPicked: v => {
+                            const p = String(v).split("/");
+                            Settings.s.barPos = p[0];
+                            Settings.s.dockPos = p[1];
+                            Settings.save();
+                        }
+                    }
+
                     Heading { text: Tr.t("Barra") }
                     Toggle {
                         text: Tr.t("Mostrar CPU, RAM y disco")

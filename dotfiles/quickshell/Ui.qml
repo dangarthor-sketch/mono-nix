@@ -49,6 +49,38 @@ Singleton {
         function settings(section: string): void { openSettings(section); }
     }
 
+    // ── Posición de la barra y del dock (Ajustes → Barra y reloj) ──
+    readonly property string barPos: Settings.s.barPos === "bottom" ? "bottom" : "top"
+    // "bar" = todo junto: las apps van dentro de la barra, como un escritorio estándar
+    readonly property string dockPos: ["left", "right", "top", "bar"].indexOf(Settings.s.dockPos) >= 0
+                                      ? Settings.s.dockPos : "bottom"
+    readonly property bool merged: dockPos === "bar"
+    // Todo junto: dónde acaba la parte izquierda de la barra (las apps van detrás)
+    property real barLeftEnd: 120
+    // ...y dónde empieza la derecha (las apps no pueden pasar de ahí)
+    property real barRightStart: 1000
+    readonly property bool dockVertical: dockPos === "left" || dockPos === "right"
+    // Alto de la barra: más alta cuando lleva también las apps
+    readonly property int barSize: merged ? 44 : Theme.barHeight
+    // Lo que ocupan arriba y abajo (para colocar el lanzador y los desplegables)
+    readonly property int dockSpan: Theme.dockSize + Theme.dockMargin * 2
+    readonly property int reservedTop: (barPos === "top" ? barSize : 0) + (dockPos === "top" ? dockSpan : 0)
+    readonly property int reservedBottom: (barPos === "bottom" ? barSize : 0) + (dockPos === "bottom" ? dockSpan : 0)
+    readonly property int reservedLeft: dockPos === "left" ? dockSpan : 0
+    readonly property int reservedRight: dockPos === "right" ? dockSpan : 0
+
+    function setBarPos(p) { Settings.s.barPos = p; Settings.save(); }
+    function setDockPos(p) { Settings.s.dockPos = p; Settings.save(); }
+    // Todo junto: una sola barra abajo con las apps en medio
+    function setMerged() { Settings.s.barPos = "bottom"; Settings.s.dockPos = "bar"; Settings.save(); }
+
+    // qs ipc call layout bar top|bottom · qs ipc call layout dock bottom|left|right|top|bar
+    IpcHandler {
+        target: "layout"
+        function bar(pos: string): void { Ui.setBarPos(pos); }
+        function dock(pos: string): void { Ui.setDockPos(pos); }
+    }
+
     // No molestar (modo de mako; el estado real se lee al arrancar)
     property bool dnd: false
     function setDnd(on) {

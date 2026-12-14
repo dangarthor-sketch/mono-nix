@@ -314,8 +314,10 @@ PanelWindow {
         id: card
         width: Ui.popup === "wall" ? 440 : ["cpu", "ram", "disk"].indexOf(Ui.popup) >= 0 ? 340 : 320
         height: content.implicitHeight + 28
-        y: Theme.barMargin + Theme.barHeight + 8
-        x: Math.max(8, Math.min(panel.width - width - 8, Ui.popupX - width / 2))
+        // Junto a la barra, sin tapar el dock si está en el mismo borde
+        y: Ui.barPos === "top" ? Ui.reservedTop + 8 : panel.height - Ui.reservedBottom - 8 - height
+        // ...y sin tapar el dock si está a un lado
+        x: Math.max(Ui.reservedLeft + 8, Math.min(panel.width - Ui.reservedRight - width - 8, Ui.popupX - width / 2))
         radius: 14
         color: Theme.bg
         border.color: Theme.line
