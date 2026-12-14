@@ -26,22 +26,32 @@ PanelWindow {
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
-    // o si el lanzador está abierto o se pulsan
-    // los dos Shift (Ui.peek). Se esconde 0,6 s después de salir.
+    // o si el lanzador está abierto. Se esconde 0,6 s después de salir.
     readonly property bool workspaceEmpty: {
         Niri.rev;
         const ws = Niri.workspaces.find(w => w.is_active && dock.screen && w.output === dock.screen.name);
         return ws ? !Niri.hasWindows(ws.id) : false;
     }
     readonly property bool wantShown: pillHover.hovered || triggerHover.hovered
-                                      || workspaceEmpty || Ui.launcherOpen || Ui.peek
+                                      || workspaceEmpty || Ui.launcherOpen
     property bool shown: true
     onWantShownChanged: {
         if (wantShown) { hideTimer.stop(); shown = true; }
         else hideTimer.restart();
     }
     Component.onCompleted: if (!wantShown) hideTimer.restart()
-    onShownChanged: if (!shown) tip.target = null
+    onShownChanged: {
+        if (!shown) tip.target = null;
+        else sampler.requestPaint();
+    }
+
+    // ── Contorno ──
+    // Línea redonda alrededor del dock, del color opuesto al fondo de pantalla
+    // que tiene detrás: oscura si ahí el fondo es claro, clara si es oscuro.
+    // El brillo se mide leyendo la imagen del fondo (o la miniatura, si es un
+    // vídeo) en la franja de abajo en el centro.
+    property real behindLuma: 0
+    readonly property color outline: behindLuma > 0.5 ? "#d9000000" : "#d9ffffff"
 
     Timer {
         id: hideTimer
@@ -110,9 +120,41 @@ PanelWindow {
         width: row.implicitWidth + 16
         height: Theme.dockSize
         radius: 16
-        // Burbuja invisible: solo se ven los iconos
+        // Burbuja invisible: solo se ven los iconos y el contorno
         color: "transparent"
-        border.color: "transparent"
+        border.width: 1.5
+        border.color: dock.outline
+        Behavior on border.color { ColorAnimation { duration: 300 } }
+
+        // Lee el fondo reducido a 64×36 y mide la franja de detrás del dock
+        Canvas {
+            id: sampler
+            width: 64; height: 36
+            opacity: 0
+            enabled: false
+            renderStrategy: Canvas.Immediate
+            readonly property string src: {
+                const c = Wallpapers.current;
+                if (!Wallpapers.isVideo(c)) return c;
+                const w = Wallpapers.all.find(x => x.path === c);
+                return w && w.thumb ? w.thumb : "";
+            }
+            readonly property string url: src !== "" ? "file://" + src : ""
+            onUrlChanged: if (url !== "") loadImage(url)
+            Component.onCompleted: { Wallpapers.refresh(); if (url !== "") loadImage(url); }
+            onImageLoaded: requestPaint()
+            onPaint: {
+                if (url === "" || !isImageLoaded(url)) return;
+                const ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                ctx.drawImage(url, 0, 0, width, height);
+                const d = ctx.getImageData(22, 31, 20, 5).data;
+                let sum = 0;
+                for (let i = 0; i < d.length; i += 4)
+                    sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+                dock.behindLuma = sum / (d.length / 4) / 255;
+            }
+        }
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
