@@ -19,7 +19,7 @@
 </tr>
 <tr>
 <td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
-<td><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix</sub></td>
+<td><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix: barra de tareas flotante abajo</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Salvapantallas: logo de NixOS girando en 3D"><br><sub>Salvapantallas: el logo de NixOS girando en 3D con <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
@@ -250,5 +250,5 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 ```sh
 python3 scripts/gen_wave.py            # fondo  → copiar a dotfiles/wallpapers/
 python3 scripts/gen_lock.py            # fondo de bloqueo/SDDM e imágenes de GRUB (escribe en dotfiles/)
-python3 scripts/gen_panel_theme.py 14  # radio del dock → copiar ~/.local/share/plasma/desktoptheme/mononix a dotfiles/plasma-theme/
+python3 scripts/gen_panel_theme.py 14  # radio de los paneles de Plasma (escribe en dotfiles/plasma-theme/)
 ```

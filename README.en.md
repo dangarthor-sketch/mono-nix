@@ -19,7 +19,7 @@
 </tr>
 <tr>
 <td><img src="screenshots/en/windows.png" alt="Tiled windows with niri"><br><sub>Windows in columns with niri</sub></td>
-<td><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme</sub></td>
+<td><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: floating taskbar at the bottom</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Screensaver: NixOS logo spinning in 3D"><br><sub>Screensaver: the NixOS logo spinning in 3D with <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
@@ -259,5 +259,5 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 ```sh
 python3 scripts/gen_wave.py            # wallpaper → copy to dotfiles/wallpapers/
 python3 scripts/gen_lock.py            # lock/SDDM background and GRUB images (writes to dotfiles/)
-python3 scripts/gen_panel_theme.py 14  # dock radius → copy ~/.local/share/plasma/desktoptheme/mononix to dotfiles/plasma-theme/
+python3 scripts/gen_panel_theme.py 14  # Plasma panel radius (writes to dotfiles/plasma-theme/)
 ```
