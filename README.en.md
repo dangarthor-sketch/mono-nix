@@ -6,15 +6,20 @@
 
 <table>
 <tr>
-<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>App launcher (ArtCraft office suite)</sub></td>
-<td><img src="screenshots/en/settings.png" alt="Settings panel"><br><sub>Settings panel</sub></td>
+<td><img src="screenshots/en/launcher.png" alt="App launcher"><br><sub>Launcher: greeting, favorites, recent apps and a calculator in the search box</sub></td>
+<td><img src="screenshots/en/settings.png" alt="Settings: Programs"><br><sub>Settings → Programs: how much each one takes, and remove it</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Bar with CPU, RAM and disk usage; sound, Wi-Fi and Bluetooth menus</sub></td>
-<td><img src="screenshots/en/windows.png" alt="Tiled windows in niri"><br><sub>Scrollable window columns with niri</sub></td>
+<td><img src="screenshots/en/storage.png" alt="Settings: Storage"><br><sub>Settings → Storage: what each folder takes</sub></td>
+<td><img src="screenshots/en/wallpapers.png" alt="Wallpapers"><br><sub>Button next to the clock: wallpapers, animated ones too (video/GIF)</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: bar with CPU, RAM and disk usage</sub></td>
+<td><img src="screenshots/en/cpu.png" alt="CPU menu"><br><sub>CPU, RAM and disk in the bar: each one opens a menu with a graph and processes</sub></td>
+<td><img src="screenshots/en/panel.png" alt="Bar sound menu"><br><sub>Sound, Wi-Fi and Bluetooth menus</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/en/windows.png" alt="Tiled windows with niri"><br><sub>Windows in columns with niri</sub></td>
+<td><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: floating taskbar at the bottom</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Screensaver: NixOS logo spinning in 3D"><br><sub>Screensaver: the NixOS logo spinning in 3D with <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
@@ -174,7 +179,7 @@ What happens to what you already had:
 - **Existing config files** (`~/.bashrc`, kitty…): home-manager renames them to `*.hm-backup` instead of failing.
 - **Disk space:** the old generation, with your previous desktop, stays on disk so you can roll back. Once everything works, free the space with `sudo nix-collect-garbage -d`.
 
-> `hardware-configuration.nix` is specific to each machine (disks, modules): always generate your own. While the repo's placeholder is still there, the build stops with a warning.
+> `hardware-configuration.nix` is specific to each machine (disks, modules): always generate your own. While the repo's placeholder is still there, the configuration builds (and `nix flake check` passes), but it warns and refuses to be installed or applied.
 > Flakes only see files added to git: `git add` anything new before rebuilding.
 > The `warning: Git tree ... is dirty` message only means there are uncommitted changes (your user and your hardware): it doesn't block anything. The commit in the previous step silences it. **Don't `git push`** that commit: your `hardware-configuration.nix` belongs to your machine only.
 
@@ -188,7 +193,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 |----------|----------|
 | niri | scrollable-tiling Wayland compositor (default session in SDDM, meant for laptops) |
 | Quickshell | bar, dock, launcher and quick panel (Wi-Fi, Bluetooth, volume…) |
-| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display, wallpaper, windows, mouse & keyboard, power |
+| **Settings** panel (Quickshell) | in the launcher and the dock: Wi-Fi, Bluetooth, sound, display (with **night light**), wallpaper, windows, mouse & keyboard, **notifications** (do not disturb), **bar & clock**, power, **programs** (size of each one, remove them) and **storage** (what each folder takes, trash, old Nix versions); in System, update the system |
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |
@@ -255,5 +260,5 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 ```sh
 python3 scripts/gen_wave.py            # wallpaper → copy to dotfiles/wallpapers/
 python3 scripts/gen_lock.py            # lock/SDDM background and GRUB images (writes to dotfiles/)
-python3 scripts/gen_panel_theme.py 14  # dock radius → copy ~/.local/share/plasma/desktoptheme/mononix to dotfiles/plasma-theme/
+python3 scripts/gen_panel_theme.py 14  # Plasma panel radius (writes to dotfiles/plasma-theme/)
 ```

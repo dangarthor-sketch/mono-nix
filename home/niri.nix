@@ -112,6 +112,13 @@ in
         place-within-backdrop true
     }
 
+    // Dock flotante: cristal esmerilado (difumina lo de detrás) con sus esquinas
+    layer-rule {
+        match namespace="^quickshell-dock$"
+        geometry-corner-radius 18
+        background-effect { blur true; }
+    }
+
     // Esquinas redondeadas para todas las ventanas
     window-rule {
         geometry-corner-radius 10
@@ -257,11 +264,19 @@ in
   # (archivos en ~/.config/mono-nix). Sin elegir nada, valen los de aquí.
   xdg.configFile."mono-nix/default-wallpaper".text = "${wallpaper}\n";
   home.packages = [
+    # Fondo: imagen con swaybg o vídeo/GIF animado con mpvpaper (sin sonido,
+    # en bucle y en pausa mientras no se ve). Lo elige Ajustes o la barra.
     (pkgs.writeShellScriptBin "mono-wallpaper" ''
       f=$(cat "$HOME/.config/mono-nix/wallpaper" 2>/dev/null)
       [ -f "$f" ] || f="${wallpaper}"
-      pkill -u "$USER" -x swaybg
-      exec ${pkgs.swaybg}/bin/swaybg -m fill -i "$f"
+      pkill -u "$USER" '^[.]?swaybg'     # en Nix el proceso se llama .swaybg-wrapped
+      pkill -u "$USER" '^[.]?mpvpaper'   # y este .mpvpaper-wrapped
+      case "$(printf '%s' "$f" | tr 'A-Z' 'a-z')" in
+        *.mp4|*.webm|*.mkv|*.mov|*.avi|*.gif)
+          exec ${pkgs.mpvpaper}/bin/mpvpaper -p -o "no-audio loop panscan=1.0 hwdec=auto" '*' "$f" ;;
+        *)
+          exec ${pkgs.swaybg}/bin/swaybg -m fill -i "$f" ;;
+      esac
     '')
     (pkgs.writeShellScriptBin "mono-idle" ''
       m=$(cat "$HOME/.config/mono-nix/idle-minutes" 2>/dev/null)
@@ -360,7 +375,12 @@ in
       max-icon-size = 48;
       default-timeout = 6000;
       anchor = "top-right";
+      # Ajustes → Notificaciones → No molestar (makoctl mode -t do-not-disturb)
+      "mode=do-not-disturb" = {
+        invisible = 1;
+      };
       "urgency=critical" = {
+        invisible = 0;   # las críticas se ven aunque esté en No molestar
         border-color = "#ff3b30";
         default-timeout = 0;
       };

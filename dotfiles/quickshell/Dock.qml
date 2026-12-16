@@ -4,36 +4,101 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 
-// Dock inferior Mono Nix (uno por pantalla): apps fijadas + abiertas
+// Dock Mono Nix (uno por pantalla): apps fijadas + abiertas.
+// Va abajo, a la izquierda, a la derecha, arriba o dentro de la barra
+// ("todo junto"), según Ajustes → Barra y reloj (Ui.dockPos).
 PanelWindow {
     id: dock
     required property var modelData
     screen: modelData
 
-    anchors { bottom: true; left: true; right: true }
-    implicitHeight: Theme.dockSize + Theme.dockMargin * 2
-    // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla
-    exclusionMode: ExclusionMode.Ignore
+    readonly property bool merged: Ui.merged
+    readonly property bool vertical: Ui.dockVertical
+    // Borde de la pantalla en el que está
+    readonly property string edge: merged ? Ui.barPos : Ui.dockPos
+    // Grosor del dock: el de la barra si va dentro de ella
+    readonly property int size: merged ? Ui.barSize : Theme.dockSize
+    // Separación del borde (si comparte borde con la barra, va por encima de ella)
+    // Mantener siempre visible (Ajustes → Barra y reloj): reserva su sitio y las
+    // ventanas no se le ponen debajo. Todo junto no cuenta: va con la barra.
+    readonly property bool keep: !merged && !Settings.s.dockAutoHide
+    // Si reserva sitio, niri ya lo coloca después de la barra; si no, se aparta él
+    readonly property int gap: merged ? 0 : Theme.dockMargin + (!keep && edge === Ui.barPos ? Ui.barSize : 0)
+
+    // ── Que quepa siempre ──
+    // Espacio a lo largo del dock: el ancho (o alto) de la pantalla menos la barra
+    // o, todo junto, el hueco entre los dos lados de la barra. Si con todas las
+    // apps abiertas no cabe, los botones se encogen para no pisar nada.
+    readonly property real room: {
+        if (!screen) return 1000;
+        if (merged) return Ui.barRightStart - Ui.barLeftEnd - 24;
+        if (vertical) return screen.height - (Ui.barPos === "top" ? Ui.barSize : 0)
+                             - (Ui.barPos === "bottom" ? Ui.barSize : 0) - 2 * Theme.dockMargin;
+        return screen.width - 2 * Theme.dockMargin;
+    }
+    // 2 botones fijos (lanzador y ajustes), las apps y ~3 separadores de 9 px
+    readonly property int btn: Math.max(20, Math.min(size - 8,
+        Math.floor((room - 16 - 30) / (items.length + 2)) - 4))
+
+    // La ventana mide justo lo que la pastilla, centrada en su borde.
+    // Todo junto: encima de la barra, justo después de su parte izquierda.
+    anchors {
+        bottom: edge === "bottom"; top: edge === "top"
+        left: edge === "left" || merged; right: edge === "right"
+    }
+    margins {
+        bottom: edge === "bottom" ? gap : 0
+        top: edge === "top" ? gap : 0
+        left: merged ? Ui.barLeftEnd + 12 : edge === "left" ? gap : 0
+        right: edge === "right" ? gap : 0
+    }
+    implicitWidth: vertical ? size : pill.width
+    implicitHeight: vertical ? pill.height : size
+    // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla.
+    // Si se mantiene siempre, reserva su sitio (tamaño + margen).
+    exclusionMode: keep ? ExclusionMode.Auto : ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "quickshell-dock"
-    WlrLayershell.layer: WlrLayer.Top
-    // Solo la pastilla (o la franja inferior si está oculto) recibe el ratón
-    mask: Region { item: dock.shown ? pill : trigger }
+    // Todo junto: capa superior (encima de la barra). Esa capa no se mueve con
+    // el escritorio al cambiar de uno a otro, así que las apps se quedan quietas.
+    WlrLayershell.layer: merged ? WlrLayer.Overlay : WlrLayer.Top
+    // Oculto = sin ventana (cuando acaba la animación de salida)
+    visible: shown || reveal > 0.01
+
+    // ── Animación de aparecer y desaparecer ──
+    // 0 = oculto, 1 = visible. El dock entra desde su borde mientras se hace
+    // visible y crece un poco; al ocultarse hace lo mismo al revés.
+    property real reveal: shown ? 1 : 0
+    // Todo junto no se anima: se queda quieto con la barra
+    Behavior on reveal { enabled: !dock.merged; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
 
     // ── Autoocultar ──
     // Visible si el ratón está encima, si el escritorio actual está vacío
     // o si el lanzador está abierto. Se esconde 0,6 s después de salir.
+    // Se ve siempre si se ha elegido mantenerlo, y dentro de la barra ("todo
+    // junto") también, salvo con una ventana en pantalla completa de verdad
+    // (vídeo, F11), que tapa la barra.
     readonly property bool workspaceEmpty: {
         Niri.rev;
         const ws = Niri.workspaces.find(w => w.is_active && dock.screen && w.output === dock.screen.name);
         return ws ? !Niri.hasWindows(ws.id) : false;
     }
     readonly property bool wantShown: pillHover.hovered || triggerHover.hovered
-                                      || workspaceEmpty || Ui.launcherOpen
+                                      || workspaceEmpty || Ui.launcherOpen || keep
+                                      || (merged && !Niri.isFullscreen(dock.screen))
     property bool shown: true
+    // Al salir el ratón espera 0,6 s; al cambiar de escritorio (o abrir una
+    // ventana) se va casi enseguida, a la par que la animación de niri
+    readonly property bool hovering: pillHover.hovered || triggerHover.hovered
+    property double hoverEndedAt: 0
+    onHoveringChanged: if (!hovering) hoverEndedAt = Date.now()
     onWantShownChanged: {
         if (wantShown) { hideTimer.stop(); shown = true; }
-        else hideTimer.restart();
+        else {
+            hideTimer.interval = Date.now() - hoverEndedAt < 100 ? 600 : 150;
+            hideTimer.restart();
+        }
     }
     Component.onCompleted: if (!wantShown) hideTimer.restart()
     onShownChanged: if (!shown) tip.target = null
@@ -44,12 +109,18 @@ PanelWindow {
         onTriggered: if (!dock.wantShown) dock.shown = false
     }
 
-    // Franja invisible en el borde inferior para hacer aparecer el dock
-    Item {
-        id: trigger
-        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        width: Math.max(pill.width, 300)
-        height: 3
+    // Franja invisible en su borde para hacer aparecer el dock
+    // (ventana aparte; dentro de la barra no hace falta)
+    PanelWindow {
+        screen: dock.screen
+        visible: !dock.merged && !dock.keep
+        anchors { bottom: dock.edge === "bottom"; top: dock.edge === "top"; left: dock.edge === "left"; right: dock.edge === "right" }
+        implicitWidth: dock.vertical ? 2 : Math.max(pill.width, 300)
+        implicitHeight: dock.vertical ? Math.max(pill.height, 300) : 2
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.namespace: "quickshell-edge"
+        WlrLayershell.layer: WlrLayer.Top
         HoverHandler { id: triggerHover }
     }
 
@@ -95,26 +166,37 @@ PanelWindow {
 
     Rectangle {
         id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: dock.shown ? Theme.dockMargin : -(Theme.dockSize + 4)
-        opacity: dock.shown ? 1 : 0
-        width: row.implicitWidth + 16
-        height: Theme.dockSize
-        radius: 16
-        color: Theme.bgBar
-        border.color: Theme.line
+        // Centrado en su borde; todo junto: justo después de la parte izquierda
+        // de la barra, como en un escritorio estándar
+        x: (parent.width - width) / 2
+        y: (parent.height - height) / 2
+        // Animación: transparencia, tamaño y un desplazamiento hacia su borde
+        opacity: dock.reveal
+        scale: 0.92 + 0.08 * dock.reveal
+        transform: Translate {
+            readonly property real off: (1 - dock.reveal) * 14
+            x: dock.edge === "left" ? -off : dock.edge === "right" ? off : 0
+            y: dock.edge === "top" ? -off : dock.edge === "bottom" ? off : 0
+        }
+        width: dock.vertical ? dock.size : row.implicitWidth + 16
+        height: dock.vertical ? row.implicitHeight + 16 : dock.size
+        radius: 18
+        // Flotante y translúcido, sin líneas (niri difumina lo de detrás, ver
+        // la layer-rule de quickshell-dock); dentro de la barra, sin fondo
+        color: dock.merged ? "transparent" : Theme.dockBg
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         HoverHandler { id: pillHover }
 
-        RowLayout {
+        // En fila (abajo, arriba, en la barra) o en columna (izquierda, derecha)
+        GridLayout {
             id: row
             anchors.centerIn: parent
-            spacing: 4
+            columns: dock.vertical ? 1 : 100
+            rowSpacing: 4
+            columnSpacing: 4
 
             // Botón del lanzador
             DockButton {
@@ -125,17 +207,10 @@ PanelWindow {
                     text: "󰀻"
                     color: Ui.launcherOpen && Ui.launcherPage === "apps" ? Theme.nix : Theme.fg
                     font.family: Theme.font
-                    font.pixelSize: 26
+                    font.pixelSize: dock.merged ? 20 : 26
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: 1
-                Layout.preferredHeight: Theme.dockSize - 22
-                Layout.leftMargin: 4
-                Layout.rightMargin: 4
-                color: Theme.line
-            }
 
             Repeater {
                 model: dock.items
@@ -150,46 +225,33 @@ PanelWindow {
                     onClicked: dock.activate(modelData)
                     onMiddleClicked: if (modelData.entry) modelData.entry.execute()
 
-                    // Separador entre fijadas y el resto
-                    Rectangle {
-                        visible: !btn.modelData.pinned && btn.index > 0 && dock.items[btn.index - 1].pinned
-                        x: -4
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 1
-                        height: Theme.dockSize - 22
-                        color: Theme.line
-                    }
-
                     IconImage {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -2
-                        implicitSize: btn.hovered ? 38 : 34
+                        // un poco apartado del indicador de app abierta
+                        anchors.verticalCenterOffset: dock.edge === "bottom" ? -2 : dock.edge === "top" ? 2 : 0
+                        anchors.horizontalCenterOffset: dock.edge === "left" ? 2 : dock.edge === "right" ? -2 : 0
+                        implicitSize: Math.min(dock.btn - 6, dock.merged ? (btn.hovered ? 30 : 27) : (btn.hovered ? 38 : 34))
                         source: Ui.iconFor(btn.modelData.entry, btn.modelData.appId)
                         Behavior on implicitSize { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                     }
 
-                    // Indicador de app abierta (más ancho si tiene el foco)
+                    // Indicador de app abierta (más largo si tiene el foco), en el
+                    // lado que da al borde de la pantalla
                     Rectangle {
                         visible: btn.running
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 2
-                        width: btn.focused ? 16 : 5
-                        height: 4
+                        readonly property int len: btn.focused ? 16 : 5
+                        width: dock.vertical ? 4 : len
+                        height: dock.vertical ? len : 4
+                        x: dock.edge === "left" ? 2 : dock.edge === "right" ? parent.width - 6 : (parent.width - width) / 2
+                        y: dock.edge === "top" ? 2 : dock.edge === "bottom" ? parent.height - 6 : (parent.height - height) / 2
                         radius: 2
                         color: btn.focused ? Theme.nix : Theme.dim
                         Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     }
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: 1
-                Layout.preferredHeight: Theme.dockSize - 22
-                Layout.leftMargin: 4
-                Layout.rightMargin: 4
-                color: Theme.line
-            }
 
             // Ajustes (abre el lanzador en la página de ajustes)
             DockButton {
@@ -203,22 +265,27 @@ PanelWindow {
                     text: "\u{F0493}"
                     color: Ui.launcherOpen && Ui.launcherPage === "settings" ? Theme.nix : Theme.fg
                     font.family: Theme.font
-                    font.pixelSize: 24
+                    font.pixelSize: dock.merged ? 18 : 24
                 }
             }
         }
     }
 
-    // Nombre de la app bajo el ratón, encima del dock
+    // Nombre de la app bajo el ratón, al lado del dock que da a la pantalla
     PopupWindow {
         id: tip
         property string text: ""
         property Item target: null
         visible: target !== null && text !== ""
+        readonly property int side: dock.edge === "top" ? Edges.Bottom : dock.edge === "left" ? Edges.Right
+                                  : dock.edge === "right" ? Edges.Left : Edges.Top
         anchor.item: target
-        anchor.edges: Edges.Top
-        anchor.gravity: Edges.Top
-        anchor.margins.top: -8
+        anchor.edges: side
+        anchor.gravity: side
+        anchor.margins.top: dock.edge === "bottom" ? -8 : 0
+        anchor.margins.bottom: dock.edge === "top" ? -8 : 0
+        anchor.margins.left: dock.edge === "right" ? -8 : 0
+        anchor.margins.right: dock.edge === "left" ? -8 : 0
         implicitWidth: tipLabel.implicitWidth + 20
         implicitHeight: tipLabel.implicitHeight + 10
         color: "transparent"
@@ -226,7 +293,6 @@ PanelWindow {
             anchors.fill: parent
             radius: 8
             color: Theme.surface
-            border.color: Theme.line
             Text {
                 id: tipLabel
                 anchors.centerIn: parent
@@ -244,8 +310,8 @@ PanelWindow {
         readonly property bool hovered: ma.containsMouse
         signal clicked()
         signal middleClicked()
-        Layout.preferredWidth: Theme.dockSize - 8
-        Layout.preferredHeight: Theme.dockSize - 8
+        Layout.preferredWidth: dock.btn
+        Layout.preferredHeight: dock.btn
 
         Rectangle {
             anchors.fill: parent

@@ -2,7 +2,7 @@
   "KPlugin": {
     "Id": "mononix",
     "Name": "Mono Nix",
-    "Description": "Breeze con paneles m\u00e1s redondeados",
+    "Description": "Breeze con paneles m\u00e1s redondeados y borde fino",
     "License": "LGPL",
     "Version": "1.0",
     "Authors": [

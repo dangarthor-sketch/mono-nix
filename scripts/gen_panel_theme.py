@@ -8,7 +8,7 @@ C = 32           # center tile
 M = 6            # content margin
 k = 0.5523 * R   # bezier circle constant
 
-THEME = os.path.expanduser("~/.local/share/plasma/desktoptheme/mononix")
+THEME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dotfiles", "plasma-theme")
 
 
 def frame(ox, oy, op, prefix=""):
@@ -29,7 +29,39 @@ def frame(ox, oy, op, prefix=""):
     g.append(f'<path id="{prefix}bottomleft" {st} d="M{x},{y} C{x},{y+k} {x+R-k},{y+R} {x+R},{y+R} V{y} Z"/>')
     x, y = ox + E, oy + E
     g.append(f'<path id="{prefix}bottomright" {st} d="M{x+R},{y} C{x+R},{y+k} {x+k},{y+R} {x},{y+R} V{y} Z"/>')
-    return "\n".join(g)
+    return "\n".join(hairline(g, ox, oy))
+
+
+# Hairline: a 1 px edge in the text colour, brighter on top (light from above),
+# like the rim of a pane of glass. Each tile becomes a <g> with fill + stroke.
+EDGE = {"top": 0.16, "topleft": 0.13, "topright": 0.13, "left": 0.08, "right": 0.08,
+        "bottomleft": 0.05, "bottomright": 0.05, "bottom": 0.04}
+
+
+def hairline(tiles, ox, oy):
+    E, r = R + C, R - 0.5
+    kk = 0.5523 * r
+    st = lambda a: f'class="ColorScheme-Text" style="fill:none;stroke:currentColor;stroke-width:1;stroke-opacity:{a}"'
+    fl = lambda a: f'class="ColorScheme-Text" style="fill:currentColor;fill-opacity:{a}"'
+    edge = {
+        "top": f'<rect x="{ox+R}" y="{oy}" width="{C}" height="1" {fl(EDGE["top"])}/>',
+        "bottom": f'<rect x="{ox+R}" y="{oy+E+R-1}" width="{C}" height="1" {fl(EDGE["bottom"])}/>',
+        "left": f'<rect x="{ox}" y="{oy+R}" width="1" height="{C}" {fl(EDGE["left"])}/>',
+        "right": f'<rect x="{ox+E+R-1}" y="{oy+R}" width="1" height="{C}" {fl(EDGE["right"])}/>',
+        "topleft": f'<path {st(EDGE["topleft"])} d="M{ox+0.5},{oy+R} C{ox+0.5},{oy+R-kk} {ox+R-kk},{oy+0.5} {ox+R},{oy+0.5}"/>',
+        "topright": f'<path {st(EDGE["topright"])} d="M{ox+E},{oy+0.5} C{ox+E+kk},{oy+0.5} {ox+E+r},{oy+R-kk} {ox+E+r},{oy+R}"/>',
+        "bottomleft": f'<path {st(EDGE["bottomleft"])} d="M{ox+0.5},{oy+E} C{ox+0.5},{oy+E+kk} {ox+R-kk},{oy+E+r} {ox+R},{oy+E+r}"/>',
+        "bottomright": f'<path {st(EDGE["bottomright"])} d="M{ox+E+r},{oy+E} C{ox+E+r},{oy+E+kk} {ox+E+kk},{oy+E+r} {ox+E},{oy+E+r}"/>',
+    }
+    out = []
+    for t in tiles:
+        name = t.split('id="', 1)[1].split('"', 1)[0]
+        if name in edge:
+            body = t.replace(' id="%s"' % name, "")
+            out.append(f'<g id="{name}">{body}{edge[name]}</g>')
+        else:
+            out.append(t)
+    return out
 
 
 def mask(ox, oy):
@@ -123,13 +155,13 @@ def build(op):
 
 
 os.makedirs(THEME, exist_ok=True)
-for sub, op in [("widgets", 1.0), ("opaque/widgets", 1.0), ("translucent/widgets", 0.82)]:
+for sub, op in [("widgets", 1.0), ("opaque/widgets", 1.0), ("translucent/widgets", 0.72)]:
     d = os.path.join(THEME, sub)
     os.makedirs(d, exist_ok=True)
     with gzip.open(os.path.join(d, "panel-background.svgz"), "wb") as f:
         f.write(build(op).encode())
 
-json.dump({"KPlugin": {"Id": "mononix", "Name": "Mono Nix", "Description": "Breeze con paneles más redondeados",
+json.dump({"KPlugin": {"Id": "mononix", "Name": "Mono Nix", "Description": "Breeze con paneles más redondeados y borde fino",
                        "License": "LGPL", "Version": "1.0", "Authors": [{"Name": "local"}]},
            "X-Plasma-API": "5.0", "X-Plasma-FallbackTheme": ["default"]},
           open(os.path.join(THEME, "metadata.json"), "w"), indent=2)

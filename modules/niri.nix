@@ -31,7 +31,9 @@
     xwayland-satellite  # apps X11 (niri lo lanza solo si está en el PATH)
     fuzzel              # lanzador de apps
     swaybg              # fondo de pantalla
+    ffmpegthumbnailer   # miniaturas de los fondos animados (vídeo)
     swayidle            # apagar pantalla por inactividad
+    wlsunset            # luz nocturna (Ajustes → Pantalla)
     playerctl           # teclas multimedia
     pavucontrol         # mezclador (clic derecho en el volumen de la barra)
     mako                # notificaciones (se configura en home/niri.nix)

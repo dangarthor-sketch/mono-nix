@@ -6,6 +6,8 @@ import Quickshell
 Singleton {
     readonly property color bg: "#0a0a0a"
     readonly property color bgBar: "#d90a0a0a"
+    // Fondo del dock flotante (translúcido)
+    readonly property color dockBg: "#990a0a0a"
     readonly property color surface: "#1e1e1e"
     readonly property color line: "#14ffffff"
     readonly property color fg: "#ebebeb"
@@ -18,7 +20,10 @@ Singleton {
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property int fontSize: 10
-    readonly property int barHeight: 32
+    // Barra de arriba: fina, cuadrada y pegada a los bordes
+    readonly property int barHeight: 26
+    readonly property int barMargin: 0
+    readonly property int barSide: 0
     readonly property int dockSize: 56
     readonly property int dockMargin: 8
 }
