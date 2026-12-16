@@ -20,6 +20,8 @@ let
   usaIntel  = d == "intel" || d == "intel-nvidia";
   usaNvidia = d == "nvidia" || d == "amd-nvidia" || d == "intel-nvidia";
   hibrido   = d == "amd-nvidia" || d == "intel-nvidia";
+  tieneIds  = cfg.prime.igpuBusId != "" && cfg.prime.nvidiaBusId != "";
+  avisoIds  = "mono.gpu: en un portátil híbrido hay que poner mono.gpu.prime.igpuBusId y mono.gpu.prime.nvidiaBusId. Sácalos con: lspci -D | grep -E 'VGA|3D|Display' y conviértelos de hexadecimal a decimal, p. ej. 0000:65:00.0 -> PCI:101:0:0";
 in
 {
   options.mono.gpu = {
@@ -107,7 +109,17 @@ in
       };
     })
 
-    (lib.mkIf hibrido {
+    # Sin los Bus ID la configuración se construye sin PRIME (para poder
+    # comprobarla), avisa y no se deja aplicar ni instalar hasta ponerlos.
+    (lib.mkIf (hibrido && !tieneIds) {
+      warnings = [ avisoIds ];
+      system.preSwitchChecks.monoGpuPrime = ''
+        echo "${avisoIds}"
+        exit 1
+      '';
+    })
+
+    (lib.mkIf (hibrido && tieneIds) {
       hardware.nvidia = {
         # Apaga la NVIDIA cuando no se usa (más batería y menos calor)
         powerManagement.finegrained = true;
@@ -121,15 +133,6 @@ in
           intelBusId  = lib.mkIf (d == "intel-nvidia") cfg.prime.igpuBusId;
         };
       };
-
-      assertions = [{
-        assertion = cfg.prime.igpuBusId != "" && cfg.prime.nvidiaBusId != "";
-        message = ''
-          mono.gpu: en un portátil híbrido hay que poner mono.gpu.prime.igpuBusId y
-          mono.gpu.prime.nvidiaBusId. Sácalos con:  lspci -D | grep -E 'VGA|3D|Display'
-          y conviértelos de hexadecimal a decimal, p. ej. 0000:65:00.0 → "PCI:101:0:0".
-        '';
-      }];
     })
   ];
 }
