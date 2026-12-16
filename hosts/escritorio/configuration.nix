@@ -22,6 +22,10 @@
     };
   };
 
+  # Gráfica: "auto" (solo Mesa) vale para AMD, Intel y máquinas virtuales.
+  # Si el PC tiene una NVIDIA, cámbialo a "nvidia". Opciones en modules/gpu.nix.
+  mono.gpu.driver = "auto";
+
   # Versión de NixOS con la que se instala este equipo. Si instalas otra
   # versión, pon aquí la que diga el configuration.nix que genera el instalador.
   system.stateVersion = "26.11";
