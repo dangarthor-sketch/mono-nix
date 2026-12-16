@@ -9,7 +9,7 @@ in
     "color-schemes/MonoNix.colors".source = "${dot}/color-schemes/MonoNix.colors";
     "plasma/desktoptheme/mononix".source = "${dot}/plasma-theme";
     "kwin/effects/mononixwindows".source = "${dot}/kwin-effect";
-    "plasma/plasmoids/org.mononix.rootdisk".source = "${dot}/plasmoid-rootdisk";
+    "plasma/plasmoids/org.mononix.usage".source = "${dot}/plasmoid-usage";
     "konsole/MonoNix.colorscheme".source = "${dot}/konsole/MonoNix.colorscheme";
     "konsole/MonoNix.profile".source = "${dot}/konsole/MonoNix.profile";
     "wallpapers/mononix-wave.png".source = "${dot}/wallpapers/wave-3840x2160.png";
@@ -93,15 +93,20 @@ in
       "services/org.kde.konsole.desktop"."_launch" = [ ];
       # Toque corto de Super: keyd lo convierte en F13 (Qt la ve como "Tools")
       plasmashell."activate application launcher" = [ "Meta" "Alt+F1" "Tools" "F13" ];
+      # Ajustes del sistema reclama "Tools" por defecto (X-KDE-Shortcuts=Tools,Meta+I)
+      # y le roba el toque de Super al lanzador: le dejamos solo Meta+I.
+      "services/systemsettings.desktop"."_launch" = [ "Meta+I" ];
     };
 
     # ── Paneles ────────────────────────────────────────────
     panels = [
-      # Barra superior
+      # Barra de tareas inferior: menú y apps a la izquierda; uso, wifi, brillo, bandeja y reloj a la derecha.
+      # Flotante: píldora redondeada separada del borde, translúcida con desenfoque
+      # y un filo de luz arriba (tema mononix, scripts/gen_panel_theme.py).
       {
-        location = "top";
-        height = 30;
-        floating = false;
+        location = "bottom";
+        height = 46;
+        floating = true;
         hiding = "none";
         lengthMode = "fill";
         opacity = "translucent";
@@ -110,67 +115,6 @@ in
             name = "org.kde.plasma.kickoff";
             config.General = { icon = "nix-snowflake"; alphaSort = true; };
           }
-          "org.kde.plasma.marginsseparator"
-          {
-            name = "org.kde.plasma.pager";
-            config.General = { displayedText = "Number"; showWindowIcons = false; };
-          }
-          "org.kde.plasma.marginsseparator"
-          "org.kde.plasma.windowlist"
-          "org.kde.plasma.panelspacer"
-          {
-            name = "org.kde.plasma.digitalclock";
-            config.Appearance = {
-              showDate = true;
-              dateDisplayFormat = "BesideTime";
-              dateFormat = "custom";
-              customDateFormat = "d MMM";
-              use24hFormat = 2;
-              showSeconds = 0;
-              autoFontAndSize = false;
-              fontFamily = "JetBrainsMono Nerd Font";
-              fontWeight = 400;
-              fontSize = 10;
-            };
-          }
-          "org.kde.plasma.panelspacer"
-          {
-            name = "org.kde.plasma.systemmonitor.cpu";
-            config = {
-              Appearance.chartFace = "org.kde.ksysguard.textonly";
-              SensorColors."cpu/all/usage" = "126,186,228";
-            };
-          }
-          {
-            name = "org.kde.plasma.systemmonitor.memory";
-            config = {
-              Appearance.chartFace = "org.kde.ksysguard.textonly";
-              SensorColors."memory/physical/used" = "126,186,228";
-            };
-          }
-          # % usado de / (plasmoide propio: ksystemstats no ve discos eMMC/SD)
-          "org.mononix.rootdisk"
-          "org.kde.plasma.marginsseparator"
-          {
-            systemTray.items.hidden = [
-              "org.kde.kdeconnect"
-              "org.kde.merkuro.contact.applet"
-            ];
-          }
-          "org.kde.plasma.marginsseparator"
-          "org.kde.plasma.showdesktop"
-        ];
-      }
-      # Dock flotante
-      {
-        location = "bottom";
-        height = 50;
-        floating = true;
-        hiding = "dodgewindows";
-        lengthMode = "fit";
-        alignment = "center";
-        opacity = "translucent";
-        widgets = [
           {
             name = "org.kde.plasma.icontasks";
             config.General = {
@@ -186,8 +130,57 @@ in
               iconSpacing = 2;
               maxStripes = 1;
               indicateAudioStreams = true;
-              fill = false;
+              fill = true;
             };
+          }
+          # CPU, RAM y disco como icono + % (plasmoide propio)
+          "org.mononix.usage"
+          "org.kde.plasma.marginsseparator"
+          {
+            # Siempre a la vista a la derecha: wifi y brillo (el resto, según haga falta)
+            systemTray.items.shown = [
+              "org.kde.plasma.networkmanagement"
+              "org.kde.plasma.brightness"
+            ];
+            systemTray.items.hidden = [
+              "org.kde.kdeconnect"
+              "org.kde.merkuro.contact.applet"
+              "org.kde.plasma.clipboard"   # portapapeles: dentro del desplegable
+            ];
+          }
+          "org.kde.plasma.marginsseparator"
+          {
+            name = "org.kde.plasma.digitalclock";
+            config.Appearance = {
+              showDate = true;
+              dateDisplayFormat = "BelowTime";   # fecha debajo de la hora
+              dateFormat = "custom";
+              customDateFormat = "dd/MM/yyyy";
+              use24hFormat = 2;                  # siempre 24 h
+              showSeconds = 0;
+              autoFontAndSize = false;
+              fontFamily = "JetBrainsMono Nerd Font";
+              fontWeight = 400;
+              fontSize = 10;
+            };
+          }
+          "org.kde.plasma.showdesktop"
+        ];
+      }
+      # Arriba, en el centro: solo los escritorios, como desplegable que se
+      # oculta solo (aparece al llevar el ratón al borde de arriba)
+      {
+        location = "top";
+        height = 26;
+        floating = true;
+        hiding = "autohide";
+        lengthMode = "fit";
+        alignment = "center";
+        opacity = "translucent";
+        widgets = [
+          {
+            name = "org.kde.plasma.pager";
+            config.General = { displayedText = "Number"; showWindowIcons = false; };
           }
         ];
       }

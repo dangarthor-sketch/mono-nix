@@ -62,8 +62,8 @@ Singleton {
             property bool clockDate: true
             property bool barStats: true
             // Posición: barra "top" o "bottom"; dock "bottom", "left", "right" o "top"
-            property string barPos: "top"
-            property string dockPos: "bar"   // por defecto, todo junto arriba
+            property string barPos: "bottom"
+            property string dockPos: "bar"   // por defecto, todo junto abajo
             // Dock: ocultarlo solo cuando hay ventanas (true) o mantenerlo siempre (false)
             property bool dockAutoHide: true
             // Luz nocturna (wlsunset): "off", "auto" (de 20:00 a 7:00) o "on"
@@ -143,7 +143,7 @@ Singleton {
         s.kbLayout = "es"; s.kbVariant = "cat"; s.numlock = true;
         s.scales = ({}); s.wallpaper = ""; s.idleMinutes = 15;
         s.clock24 = true; s.clockSeconds = false; s.clockDate = true; s.barStats = true;
-        s.barPos = "top"; s.dockPos = "bar"; s.dockAutoHide = true;
+        s.barPos = "bottom"; s.dockPos = "bar"; s.dockAutoHide = true;
         s.nightMode = "off"; s.nightTemp = 4000; nightRestart.restart();
         file.writeAdapter();
         lastError = "";
