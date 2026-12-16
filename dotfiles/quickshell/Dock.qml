@@ -101,19 +101,7 @@ PanelWindow {
         }
     }
     Component.onCompleted: if (!wantShown) hideTimer.restart()
-    onShownChanged: {
-        if (!shown) tip.target = null;
-        else sampler.requestPaint();
-    }
-    onEdgeChanged: sampler.requestPaint()
-
-    // ── Contorno ──
-    // Línea redonda alrededor del dock, del color opuesto al fondo de pantalla
-    // que tiene detrás: oscura si ahí el fondo es claro, clara si es oscuro.
-    // El brillo se mide leyendo la imagen del fondo (o la miniatura, si es un
-    // vídeo) en la franja del borde donde está el dock.
-    property real behindLuma: 0
-    readonly property color outline: behindLuma > 0.5 ? "#d9000000" : "#d9ffffff"
+    onShownChanged: if (!shown) tip.target = null
 
     Timer {
         id: hideTimer
@@ -192,48 +180,10 @@ PanelWindow {
         }
         width: dock.vertical ? dock.size : row.implicitWidth + 16
         height: dock.vertical ? row.implicitHeight + 16 : dock.size
-        radius: 16
-        // Burbuja invisible: solo se ven los iconos y el contorno
-        // (dentro de la barra, sin contorno)
-        color: "transparent"
-        border.width: dock.merged ? 0 : 1.5
-        border.color: dock.outline
-        Behavior on border.color { ColorAnimation { duration: 300 } }
-
-        // Lee el fondo reducido a 64×36 y mide la franja de detrás del dock
-        Canvas {
-            id: sampler
-            width: 64; height: 36
-            opacity: 0
-            enabled: false
-            renderStrategy: Canvas.Immediate
-            readonly property string src: {
-                const c = Wallpapers.current;
-                if (!Wallpapers.isVideo(c)) return c;
-                const w = Wallpapers.all.find(x => x.path === c);
-                return w && w.thumb ? w.thumb : "";
-            }
-            readonly property string url: src !== "" ? "file://" + src : ""
-            onUrlChanged: if (url !== "") loadImage(url)
-            Component.onCompleted: { Wallpapers.refresh(); if (url !== "") loadImage(url); }
-            onImageLoaded: requestPaint()
-            onPaint: {
-                if (url === "" || !isImageLoaded(url)) return;
-                const ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.drawImage(url, 0, 0, width, height);
-                // franja del borde donde está el dock
-                const e = dock.edge;
-                const d = (e === "top" ? ctx.getImageData(22, 0, 20, 5)
-                         : e === "left" ? ctx.getImageData(0, 8, 5, 20)
-                         : e === "right" ? ctx.getImageData(59, 8, 5, 20)
-                         : ctx.getImageData(22, 31, 20, 5)).data;
-                let sum = 0;
-                for (let i = 0; i < d.length; i += 4)
-                    sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-                dock.behindLuma = sum / (d.length / 4) / 255;
-            }
-        }
+        radius: 18
+        // Flotante y translúcido, sin líneas (niri difumina lo de detrás, ver
+        // la layer-rule de quickshell-dock); dentro de la barra, sin fondo
+        color: dock.merged ? "transparent" : Theme.dockBg
 
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -261,16 +211,6 @@ PanelWindow {
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: dock.vertical ? dock.size - 22 : 1
-                Layout.preferredHeight: dock.vertical ? 1 : dock.size - 22
-                Layout.alignment: Qt.AlignCenter
-                Layout.leftMargin: dock.vertical ? 0 : 4
-                Layout.rightMargin: dock.vertical ? 0 : 4
-                Layout.topMargin: dock.vertical ? 4 : 0
-                Layout.bottomMargin: dock.vertical ? 4 : 0
-                color: Theme.line
-            }
 
             Repeater {
                 model: dock.items
@@ -284,16 +224,6 @@ PanelWindow {
                     hint: modelData.entry ? modelData.entry.name : modelData.appId
                     onClicked: dock.activate(modelData)
                     onMiddleClicked: if (modelData.entry) modelData.entry.execute()
-
-                    // Separador entre fijadas y el resto
-                    Rectangle {
-                        visible: !btn.modelData.pinned && btn.index > 0 && dock.items[btn.index - 1].pinned
-                        x: dock.vertical ? (parent.width - width) / 2 : -4
-                        y: dock.vertical ? -4 : (parent.height - height) / 2
-                        width: dock.vertical ? dock.size - 22 : 1
-                        height: dock.vertical ? 1 : dock.size - 22
-                        color: Theme.line
-                    }
 
                     IconImage {
                         anchors.centerIn: parent
@@ -322,16 +252,6 @@ PanelWindow {
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: dock.vertical ? dock.size - 22 : 1
-                Layout.preferredHeight: dock.vertical ? 1 : dock.size - 22
-                Layout.alignment: Qt.AlignCenter
-                Layout.leftMargin: dock.vertical ? 0 : 4
-                Layout.rightMargin: dock.vertical ? 0 : 4
-                Layout.topMargin: dock.vertical ? 4 : 0
-                Layout.bottomMargin: dock.vertical ? 4 : 0
-                color: Theme.line
-            }
 
             // Ajustes (abre el lanzador en la página de ajustes)
             DockButton {
@@ -373,7 +293,6 @@ PanelWindow {
             anchors.fill: parent
             radius: 8
             color: Theme.surface
-            border.color: Theme.line
             Text {
                 id: tipLabel
                 anchors.centerIn: parent

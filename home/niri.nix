@@ -112,6 +112,13 @@ in
         place-within-backdrop true
     }
 
+    // Dock flotante: cristal esmerilado (difumina lo de detrás) con sus esquinas
+    layer-rule {
+        match namespace="^quickshell-dock$"
+        geometry-corner-radius 18
+        background-effect { blur true; }
+    }
+
     // Esquinas redondeadas para todas las ventanas
     window-rule {
         geometry-corner-radius 10

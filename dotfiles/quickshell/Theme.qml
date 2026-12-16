@@ -6,6 +6,8 @@ import Quickshell
 Singleton {
     readonly property color bg: "#0a0a0a"
     readonly property color bgBar: "#d90a0a0a"
+    // Fondo del dock flotante (translúcido)
+    readonly property color dockBg: "#990a0a0a"
     readonly property color surface: "#1e1e1e"
     readonly property color line: "#14ffffff"
     readonly property color fg: "#ebebeb"
