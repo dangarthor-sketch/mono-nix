@@ -250,6 +250,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 ## Regenerar el tema
 ```sh
 python3 scripts/gen_wave.py            # fondo  → copiar a dotfiles/wallpapers/
+python3 scripts/gen_contours.py        # fondo de curvas de nivel (escribe en dotfiles/wallpapers/)
 python3 scripts/gen_lock.py            # fondo de bloqueo/SDDM e imágenes de GRUB (escribe en dotfiles/)
 python3 scripts/gen_panel_theme.py 14  # radio de los paneles de Plasma (escribe en dotfiles/plasma-theme/)
 ```

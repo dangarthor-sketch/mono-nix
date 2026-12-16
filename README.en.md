@@ -259,6 +259,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 ## Regenerating the theme
 ```sh
 python3 scripts/gen_wave.py            # wallpaper → copy to dotfiles/wallpapers/
+python3 scripts/gen_contours.py        # contour-lines wallpaper (writes to dotfiles/wallpapers/)
 python3 scripts/gen_lock.py            # lock/SDDM background and GRUB images (writes to dotfiles/)
 python3 scripts/gen_panel_theme.py 14  # Plasma panel radius (writes to dotfiles/plasma-theme/)
 ```

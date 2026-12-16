@@ -13,6 +13,7 @@ in
     "konsole/MonoNix.colorscheme".source = "${dot}/konsole/MonoNix.colorscheme";
     "konsole/MonoNix.profile".source = "${dot}/konsole/MonoNix.profile";
     "wallpapers/mononix-wave.png".source = "${dot}/wallpapers/wave-3840x2160.png";
+    "wallpapers/mononix-contours.jpg".source = "${dot}/wallpapers/contours-3840x2160.jpg";
   };
 
   # ── Salvapantallas en KDE ───────────────────────────────
