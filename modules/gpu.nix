@@ -85,6 +85,16 @@ in
     })
 
     (lib.mkIf usaNvidia {
+      # El driver de NVIDIA a veces tarda en soportar el kernel más nuevo (el de
+      # modules/common.nix): si tras un `nix flake update` no lo soporta, nixpkgs
+      # lo marca como roto y aquí se usa el kernel LTS para que el sistema siga
+      # construyendo. Cuando el driver se ponga al día, vuelve solo al nuevo.
+      boot.kernelPackages = lib.mkOverride 90 (
+        let nv = pkgs.linuxPackages_latest.nvidiaPackages.stable; in
+        if (nv.meta.broken or false) || (cfg.nvidiaOpen && (nv.open.meta.broken or false))
+        then pkgs.linuxPackages
+        else pkgs.linuxPackages_latest);
+
       # Aunque uses Wayland, esta línea es la que carga el driver propietario
       services.xserver.videoDrivers = [ "nvidia" ];
 

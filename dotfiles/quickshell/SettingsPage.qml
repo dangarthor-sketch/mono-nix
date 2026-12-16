@@ -230,17 +230,29 @@ Item {
         MouseArea { id: lrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lr.clicked() }
     }
 
+    // Con `confirm`, el primer clic pide confirmación y el segundo (en 3 s) lo hace
     component Button: Rectangle {
         id: bt
         property string text
+        property bool confirm: false
+        property bool armed: false
         signal clicked()
         implicitWidth: btLabel.implicitWidth + 28
         implicitHeight: 32
         radius: 8
-        color: btMa.containsMouse ? Theme.faint : Theme.surface
+        color: armed ? "#33ff3b30" : btMa.containsMouse ? Theme.faint : Theme.surface
         border.color: Theme.line
-        Label { id: btLabel; anchors.centerIn: parent; text: bt.text; font.pixelSize: Theme.fontSize + 1 }
-        MouseArea { id: btMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.clicked() }
+        onVisibleChanged: armed = false
+        Timer { id: btDisarm; interval: 3000; onTriggered: bt.armed = false }
+        Label { id: btLabel; anchors.centerIn: parent; text: bt.armed ? Tr.t("%1: pulsa otra vez").arg(bt.text) : bt.text; font.pixelSize: Theme.fontSize + 1 }
+        MouseArea {
+            id: btMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (bt.confirm && !bt.armed) { bt.armed = true; btDisarm.restart(); return; }
+                bt.armed = false;
+                bt.clicked();
+            }
+        }
     }
 
     component Sep: Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.line }
@@ -709,6 +721,7 @@ Item {
                         current: Settings.s.idleMinutes
                         onPicked: v => Settings.setIdle(v)
                     }
+                    Hint { text: Tr.t("Pasado ese tiempo sale el salvapantallas; 5 minutos después se bloquea (pide tu contraseña) y a los 10 se apaga la pantalla. Al suspender o cerrar la tapa se bloquea siempre, también con «Nunca».") }
                 }
 
                 // ════════ Apariencia ════════
@@ -766,7 +779,7 @@ Item {
                             }
                         }
                     }
-                    Hint { text: Tr.t("Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos y vídeos o GIF (fondos animados) en ~/Vídeos/Fondos. También puedes cambiarlo con el botón junto al reloj.") }
+                    Hint { text: Tr.t("Para añadir más fondos, copia imágenes en %1 y vídeos o GIF (fondos animados) en %2. También puedes cambiarlo con el botón junto al reloj.").arg(Wallpapers.short(Wallpapers.picturesDir)).arg(Wallpapers.short(Wallpapers.videosDir)) }
 
                     Heading { text: Tr.t("Ventanas") }
                     Slider {
@@ -811,8 +824,8 @@ Item {
                     spacing: 10
 
                     readonly property var layouts: [
-                        { label: Tr.t("Español (catalán)"), value: "es:cat" },
                         { label: Tr.t("Español"), value: "es:" },
+                        { label: Tr.t("Español (catalán)"), value: "es:cat" },
                         { label: Tr.t("Inglés (EE. UU.)"), value: "us:" },
                         { label: Tr.t("Inglés internacional"), value: "us:intl" },
                         { label: Tr.t("Francés"), value: "fr:" },
@@ -1632,6 +1645,7 @@ Item {
                         }
                         Button {
                             text: Tr.t("Restablecer estos ajustes")
+                            confirm: true
                             onClicked: Settings.reset()
                         }
                     }

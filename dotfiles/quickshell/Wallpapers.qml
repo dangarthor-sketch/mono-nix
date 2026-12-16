@@ -3,15 +3,23 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Fondos de pantalla: los del repo y los de ~/Imágenes/Fondos y ~/Vídeos/Fondos.
+// Fondos de pantalla: los del repo y los de la carpeta de imágenes y de vídeos
+// del usuario (las de ~/.config/user-dirs.dirs: ~/Imágenes y ~/Vídeos en español,
+// ~/Pictures y ~/Videos en inglés), en la subcarpeta Fondos (Wallpapers si el
+// sistema no está en español).
 // Los vídeos (y GIF) son fondos animados: los pone mono-wallpaper con mpvpaper.
 // Sus miniaturas se generan con ffmpegthumbnailer en ~/.cache/mono-nix/thumbs.
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string picturesDir: home + "/Imágenes/Fondos"
-    readonly property string videosDir: home + "/Vídeos/Fondos"
+    readonly property bool spanish: (Quickshell.env("LANG") || "").startsWith("es")
+    readonly property string sub: spanish ? "Fondos" : "Wallpapers"
+    // Se corrigen al leer user-dirs.dirs (ver lister)
+    property string picturesDir: home + (spanish ? "/Imágenes/" : "/Pictures/") + sub
+    property string videosDir: home + (spanish ? "/Vídeos/" : "/Videos/") + sub
+    // Para mostrarlas en los textos: ~/Imágenes/Fondos
+    function short(p) { return p.startsWith(home + "/") ? "~" + p.slice(home.length) : p; }
 
     property var all: []          // [{ path, name, video, thumb }]
     property bool loading: false
@@ -41,7 +49,11 @@ Singleton {
         command: ["sh", "-c", `
             repo=$(dirname "$(cat "$HOME/.config/mono-nix/default-wallpaper" 2>/dev/null)")
             thumbs="\${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix/thumbs"
+            # Carpetas de imágenes y vídeos del usuario (según su idioma)
+            [ -f "$HOME/.config/user-dirs.dirs" ] && . "$HOME/.config/user-dirs.dirs"
+            set -- "\${XDG_PICTURES_DIR:-\${1%/*}}/$3" "\${XDG_VIDEOS_DIR:-\${2%/*}}/$3"
             mkdir -p "$1" "$2" "$thumbs"
+            printf '#dirs\t%s\t%s\n' "$1" "$2"
             # mpvpaper va dentro de mono-wallpaper (con su ruta del store), no en el PATH
             grep -q mpvpaper "$(command -v mono-wallpaper)" 2>/dev/null && echo "#anim" || echo "#noanim"
             find "$repo" "$1" "$2" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\
@@ -55,13 +67,18 @@ Singleton {
                         printf '%s\\t%s\\n' "$f" "$t" ;;
                     *) printf '%s\\t\\n' "$f" ;;
                 esac
-            done`, "sh", root.picturesDir, root.videosDir]
+            done`, "sh", root.picturesDir, root.videosDir, root.sub]
         stdout: StdioCollector {
             onStreamFinished: {
                 const rows = [];
                 for (const l of text.split("\n")) {
                     if (l === "#anim") { root.canAnimate = true; continue; }
                     if (l === "#noanim") { root.canAnimate = false; continue; }
+                    if (l.startsWith("#dirs\t")) {
+                        const d = l.split("\t");
+                        root.picturesDir = d[1]; root.videosDir = d[2];
+                        continue;
+                    }
                     const f = l.split("\t");
                     if (f[0] === "") continue;
                     rows.push({ path: f[0], name: f[0].split("/").pop().replace(/\.[^.]+$/, ""),

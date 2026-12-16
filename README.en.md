@@ -67,7 +67,7 @@ Requirements: an x86_64 PC with **UEFI**.
 In `flake.nix` change `user = "usuario";` to your username (lowercase, no spaces). That user is created automatically. In options B and C it must be **the same one you already use**.
 
 ## Language, time zone and keyboard
-They default to Spanish (`es_ES`, `Europe/Madrid`, keyboard `es`/`cat`). To change them:
+They default to Spanish (`es_ES`, `Europe/Madrid`, keyboard `es`). To change them:
 
 - **Locale and time zone:** in `modules/common.nix`, edit `i18n.defaultLocale`, `i18n.extraLocaleSettings` and `time.timeZone` (e.g. `en_US.UTF-8`, `Europe/London`).
 - **Console and X11 keyboard:** in `modules/common.nix`, edit `console.keyMap` and `services.xserver.xkb` (e.g. `us`).
@@ -98,7 +98,7 @@ The Quickshell interface switches to English by itself when the system locale is
    git clone https://github.com/dangarthor-sketch/mono-nix /mnt/etc/nixos
    cd /mnt/etc/nixos
    nixos-generate-config --root /mnt --show-hardware-config > hosts/escritorio/hardware-configuration.nix
-   vim flake.nix            # change user = "usuario"; (or use nano)
+   nano flake.nix           # change user = "usuario";
    git add -A
    git -c user.name=local -c user.email=local@localhost commit -qm "My machine"   # optional: silences the "Git tree is dirty" warning
    ```
@@ -111,7 +111,12 @@ The Quickshell interface switches to English by itself when the system locale is
    nixos-enter --root /mnt -c 'passwd YOUR_USER'
    reboot
    ```
-6. You'll see the themed GRUB and SDDM with the **niri** session (Plasma is in the list too). Afterwards you can move the repo to your home folder: `sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix`.
+6. You'll see the themed GRUB and SDDM with the **niri** session (Plasma is in the list too).
+7. **Copy the repo to your home folder** (open a terminal with `Super+Enter`). `/etc/nixos` belongs to root, and without this step **Settings → Programs** (removing programs) and **Update the system** can't modify it:
+   ```sh
+   sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix
+   ```
+   From now on, always rebuild from `~/mono-nix`.
 
 ## Option B — On top of an existing NixOS without a desktop
 
@@ -197,7 +202,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | KDE System Settings | advanced settings (fonts, printers…), from the Settings panel |
 | fuzzel | alternative app launcher |
 | mako | notifications |
-| swaybg · swayidle | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`; also from a launcher button or “Salvapantallas” in the app menu), screen off 10 min later; on KDE it starts after 5 min, before the lock screen |
+| swaybg · swayidle · swaylock | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`; also from a launcher button or “Salvapantallas” in the app menu), lock 5 min later and screen off at 10; it also locks on suspend or lid close, with `Super+Alt+L` and with the “Lock” button; on KDE the screensaver starts after 5 min, before the lock screen |
 | xwayland-satellite | X11 apps inside niri |
 | pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
 | polkit-kde-agent | admin password prompt |
@@ -210,7 +215,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | kitty | terminal (default) |
 | Brave · Firefox | web browsers |
 | Dolphin · Ark · Filelight | files · archives · disk usage |
-| Kate · vim · neovim · VS Code | editors (vim is the default) |
+| Kate · vim · neovim · VS Code | editors (Kate opens text files; vim is the terminal editor) |
 | Obsidian | notes |
 | WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | [ArtCraft](https://github.com/storytold) office apps: documents, spreadsheets, slides, PDF and page layout (alpha; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | video and music |
@@ -248,7 +253,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 
 ## Main shortcuts (niri)
 - `Super` (tap) / `Super+Space`: launcher · `Super+Enter`: terminal (kitty) · `Super+E`: files · `Super+B`: browser · `Super+Q`: close window
-- `Super+K`: show all shortcuts · `Super+Shift+E`: log out
+- `Super+Alt+L`: lock the screen · `Super+K`: show all shortcuts · `Super+Shift+E`: log out
 
 ## Maintenance
 - Update everything: `nix flake update && sudo nixos-rebuild switch --flake .#escritorio`

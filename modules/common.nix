@@ -13,7 +13,8 @@
   # Cargador de arranque: GRUB EFI (configurado en modules/boot-theme.nix)
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Use latest kernel.
+  # Kernel más reciente (con NVIDIA, modules/gpu.nix vuelve al LTS si el
+  # driver aún no lo soporta)
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
@@ -54,7 +55,7 @@
   # Configure keymap in X11
   services.xserver.xkb = {
     layout = "es";
-    variant = "cat";
+    variant = "";
   };
 
   # Configure console keymap
@@ -163,10 +164,10 @@
 
   # Flakes y limpieza automática
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
-  # Deduplicar archivos idénticos del store (ahorra espacio en la eMMC)
+  # Deduplicar archivos idénticos del store (ahorra espacio en disco)
   nix.settings.auto-optimise-store = true;
 
-  # Swap comprimido en RAM (8 GB van justos)
+  # Swap comprimido en RAM (ayuda en equipos con poca memoria)
   zramSwap.enable = true;
 
   # Bluetooth (auriculares, ratón...)

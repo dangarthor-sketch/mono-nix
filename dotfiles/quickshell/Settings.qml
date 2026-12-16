@@ -47,7 +47,7 @@ Singleton {
             property bool mouseNatural: false
             // Teclado
             property string kbLayout: "es"
-            property string kbVariant: "cat"
+            property string kbVariant: ""
             property bool numlock: true
             // Pantallas: { "eDP-1": 1.25, ... }
             property var scales: ({})
@@ -140,7 +140,7 @@ Singleton {
     function reset() {
         s.gaps = 10; s.radius = 10; s.inactiveOpacity = 0.88; s.shadows = true; s.animations = true;
         s.tap = true; s.naturalScroll = true; s.dwt = true; s.touchpadSpeed = 0; s.mouseSpeed = 0; s.mouseNatural = false;
-        s.kbLayout = "es"; s.kbVariant = "cat"; s.numlock = true;
+        s.kbLayout = "es"; s.kbVariant = ""; s.numlock = true;
         s.scales = ({}); s.wallpaper = ""; s.idleMinutes = 15;
         s.clock24 = true; s.clockSeconds = false; s.clockDate = true; s.barStats = true;
         s.barPos = "top"; s.dockPos = "bottom"; s.dockAutoHide = true;

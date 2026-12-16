@@ -14,6 +14,7 @@
   # instale desde un NixOS mínimo (sin entorno gráfico).
   hardware.graphics.enable = true;          # aceleración gráfica (Mesa)
   security.polkit.enable = true;            # permisos (agente: polkit-kde-agent en home/niri.nix)
+  security.pam.services.swaylock = { };     # pantalla de bloqueo de niri (swaylock, home/niri.nix)
   services.upower.enable = true;            # batería en la barra (Quickshell UPower)
   services.udisks2.enable = true;           # montar USB/discos desde Dolphin
   services.power-profiles-daemon.enable = true;

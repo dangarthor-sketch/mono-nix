@@ -685,8 +685,8 @@ PanelWindow {
                     text: wall.tab !== "img" && !Wallpapers.canAnimate
                         ? Tr.t("Para los fondos animados falta mpvpaper: reconstruye el sistema.")
                         : wall.tab === "vid"
-                        ? Tr.t("Pon vídeos (MP4, WebM…) o GIF en ~/Vídeos/Fondos. Van sin sonido y en bucle; gastan algo de procesador y batería.")
-                        : Tr.t("Pon imágenes en ~/Imágenes/Fondos.")
+                        ? Tr.t("Pon vídeos (MP4, WebM…) o GIF en %1. Van sin sonido y en bucle; gastan algo de procesador y batería.").arg(Wallpapers.short(Wallpapers.videosDir))
+                        : Tr.t("Pon imágenes en %1.").arg(Wallpapers.short(Wallpapers.picturesDir))
                 }
 
                 RowLayout {

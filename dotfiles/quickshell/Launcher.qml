@@ -194,6 +194,8 @@ PanelWindow {
     function power(cmd) {
         Ui.launcherOpen = false;
         if (cmd === "logout") Niri.action("quit", "--skip-confirmation");
+        // swayidle (mono-idle) atiende lock-session y lanza swaylock
+        else if (cmd === "lock") Quickshell.execDetached(["loginctl", "lock-session"]);
         else Quickshell.execDetached(["systemctl", cmd]);
     }
 
@@ -865,10 +867,11 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 PowerButton { icon: "\u{F313}"; label: Tr.t("Salvapantallas")
                               onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["mono-screensaver"]); } }
-                PowerButton { icon: "\u{F0343}"; label: Tr.t("Cerrar sesión"); onClicked: menu.power("logout") }
+                PowerButton { icon: "\u{F033E}"; label: Tr.t("Bloquear"); onClicked: menu.power("lock") }
+                PowerButton { icon: "\u{F0343}"; label: Tr.t("Cerrar sesión"); confirm: true; onClicked: menu.power("logout") }
                 PowerButton { icon: "\u{F04B2}"; label: Tr.t("Suspender"); onClicked: menu.power("suspend") }
-                PowerButton { icon: "\u{F0709}"; label: Tr.t("Reiniciar"); onClicked: menu.power("reboot") }
-                PowerButton { icon: "\u{F0425}"; label: Tr.t("Apagar"); danger: true; onClicked: menu.power("poweroff") }
+                PowerButton { icon: "\u{F0709}"; label: Tr.t("Reiniciar"); confirm: true; onClicked: menu.power("reboot") }
+                PowerButton { icon: "\u{F0425}"; label: Tr.t("Apagar"); danger: true; confirm: true; onClicked: menu.power("poweroff") }
             }
         }
     }

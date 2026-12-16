@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 let
   dot = ../dotfiles;
   wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
@@ -37,6 +37,24 @@ in
     settings.Keywords = "screensaver;salvapantallas;nixos;fetch;";
   };
 
+  # ── Touchpad: desplazamiento natural (como en niri) ─────
+  # KDE lo guarda por dispositivo (fabricante, modelo y nombre), así que no se
+  # puede poner uno fijo que valga para cualquier portátil: al reconstruir se
+  # buscan los touchpads de este equipo y se activa en los que aún no tengan
+  # ajuste (lo que cambies en los Ajustes del sistema se respeta). Vale desde
+  # el siguiente inicio de sesión de Plasma.
+  home.activation.monoTouchpad = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    [ -r /proc/bus/input/devices ] && ${pkgs.gawk}/bin/awk '
+      /^I:/ { v = p = ""; for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "Vendor") v = kv[2]; if (kv[1] == "Product") p = kv[2] } }
+      /^N: Name=/ { n = substr($0, 10, length($0) - 10); if (tolower(n) ~ /touchpad/ && v != "") printf "%d\t%d\t%s\n", strtonum("0x" v), strtonum("0x" p), n }
+    ' /proc/bus/input/devices | sort -u | while IFS="$(printf '\t')" read -r vid pid name; do
+      g="--file kcminputrc --group Libinput --group $vid --group $pid --group"
+      if [ -z "$(${pkgs.kdePackages.kconfig}/bin/kreadconfig6 $g "$name" --key NaturalScroll)" ]; then
+        run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 $g "$name" --key NaturalScroll true
+      fi
+    done
+  '';
+
   programs.plasma = {
     enable = true;
 
@@ -46,14 +64,6 @@ in
       theme = "mononix";
       wallpaper = wallpaper;
     };
-
-    # ── Trackpad: scroll invertido (natural) ───────────────
-    input.touchpads = [{
-      name = "Elan Touchpad";
-      vendorId = "04f3";
-      productId = "00c0";
-      naturalScroll = true;
-    }];
 
     # ── Pantalla de bloqueo ────────────────────────────────
     kscreenlocker = {

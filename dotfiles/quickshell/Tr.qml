@@ -51,6 +51,8 @@ Singleton {
         "Suspender": "Suspend",
         "Reiniciar": "Restart",
         "Apagar": "Shut down",
+        "Bloquear": "Lock",
+        "%1: pulsa otra vez": "%1: click again",
 
         // Menús de la barra
         "Sonido": "Sound",
@@ -98,11 +100,11 @@ Singleton {
         "%1×%2 a %3 Hz": "%1×%2 at %3 Hz",
         "Tamaño de textos y ventanas": "Text and window size",
         "Apagar la pantalla si no se usa": "Turn the screen off when idle",
+        "Pasado ese tiempo sale el salvapantallas; 5 minutos después se bloquea (pide tu contraseña) y a los 10 se apaga la pantalla. Al suspender o cerrar la tapa se bloquea siempre, también con «Nunca».": "After that time the screensaver starts; 5 minutes later the screen locks (asks for your password) and at 10 it turns off. It always locks on suspend or lid close, even with “Never”.",
         "Nunca": "Never",
 
         // Ajustes: Apariencia
         "Fondo de pantalla": "Wallpaper",
-        "Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos.": "To add more wallpapers, copy images to ~/Imágenes/Fondos.",
         "Ventanas": "Windows",
         "Separación entre ventanas": "Gap between windows",
         "Esquinas redondeadas": "Rounded corners",
@@ -269,11 +271,11 @@ Singleton {
         "Fotos": "Photos",
         "Animados": "Animated",
         "Para los fondos animados falta mpvpaper: reconstruye el sistema.": "Animated wallpapers need mpvpaper: rebuild the system.",
-        "Pon vídeos (MP4, WebM…) o GIF en ~/Vídeos/Fondos. Van sin sonido y en bucle; gastan algo de procesador y batería.": "Put videos (MP4, WebM…) or GIFs in ~/Vídeos/Fondos. They play muted and looped; they use some CPU and battery.",
-        "Pon imágenes en ~/Imágenes/Fondos.": "Put images in ~/Imágenes/Fondos.",
+        "Pon vídeos (MP4, WebM…) o GIF en %1. Van sin sonido y en bucle; gastan algo de procesador y batería.": "Put videos (MP4, WebM…) or GIFs in %1. They play muted and looped; they use some CPU and battery.",
+        "Pon imágenes en %1.": "Put images in %1.",
         "Abrir carpeta": "Open folder",
         "Copiar": "Copy",
         "También con el teclado · Intro = resultado · Esc = salir": "Keyboard works too · Enter = result · Esc = exit",
-        "Para añadir más fondos, copia imágenes en ~/Imágenes/Fondos y vídeos o GIF (fondos animados) en ~/Vídeos/Fondos. También puedes cambiarlo con el botón junto al reloj.": "To add more wallpapers, copy images to ~/Imágenes/Fondos and videos or GIFs (animated wallpapers) to ~/Vídeos/Fondos. You can also change it with the button next to the clock."
+        "Para añadir más fondos, copia imágenes en %1 y vídeos o GIF (fondos animados) en %2. También puedes cambiarlo con el botón junto al reloj.": "To add more wallpapers, copy images to %1 and videos or GIFs (animated wallpapers) to %2. You can also change it with the button next to the clock."
     })
 }

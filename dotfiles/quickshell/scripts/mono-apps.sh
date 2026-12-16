@@ -164,6 +164,11 @@ remove() {
     f=$1; l=$2; w=$3
     r=$(repo)
     case "$f" in "$r"/*) ;; *) echo "ERROR fuera del repo"; exit 1 ;; esac
+    # Un repo de root (p. ej. /etc/nixos tras instalar) no se puede tocar desde aquí
+    if [ ! -w "$f" ]; then
+        echo "ERROR no puedes modificar $r (es de root). Cópialo a tu carpeta: sudo cp -r $r ~/mono-nix && sudo chown -R $USER: ~/mono-nix"
+        exit 1
+    fi
     # pila para deshacer: undo/N.file (copia de antes) y undo/N.path
     mkdir -p "$undo_dir"
     i=$(ls "$undo_dir" | grep -c '\.path$'); i=$((i + 1))
@@ -192,8 +197,12 @@ remove() {
     if ! nix-instantiate --parse "$undo_dir/new" >/dev/null 2>&1; then
         echo "ERROR el archivo quedaría mal; no se ha tocado"; exit 1
     fi
-    cp "$f" "$undo_dir/$i.file"; printf '%s\n' "$f" > "$undo_dir/$i.path"
-    cat "$undo_dir/new" > "$f"; rm -f "$undo_dir/new"
+    cp "$f" "$undo_dir/$i.file" || { echo "ERROR no se pudo guardar la copia para deshacer"; exit 1; }
+    if ! cat "$undo_dir/new" > "$f"; then
+        rm -f "$undo_dir/new" "$undo_dir/$i.file"
+        echo "ERROR no se pudo escribir $f"; exit 1
+    fi
+    printf '%s\n' "$f" > "$undo_dir/$i.path"; rm -f "$undo_dir/new"
     printf '%s\n' "$w" >> "$cache/pending"
     echo OK
 }
@@ -225,6 +234,11 @@ case "${1:-}" in
     update)
         r=$(repo)
         [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; printf 'Pulsa Intro para cerrar'; read -r _; exit 1; }
+        if [ ! -w "$r/flake.lock" ]; then
+            echo "No puedes modificar $r (es de root). Cópialo a tu carpeta y vuelve a probar:"
+            echo "  sudo cp -r $r ~/mono-nix && sudo chown -R $USER: ~/mono-nix"
+            printf 'Pulsa Intro para cerrar'; read -r _; exit 1
+        fi
         echo "Buscando versiones nuevas en $r…"; echo
         if (cd "$r" && nix flake update) && echo && echo "Aplicando (te pedirá la contraseña)…" && echo \
             && sudo nixos-rebuild switch --flake "$r#$host"; then

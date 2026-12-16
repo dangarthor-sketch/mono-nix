@@ -61,7 +61,7 @@ dotfiles/                    Quickshell, tema, colores, fondos, Konsole, kitty, 
 scripts/                     generadores del fondo y del tema
 ```
 
-Requisitos: PC x86_64 con **UEFI**. Idioma, zona horaria y teclado vienen en español (`es_ES`, `Europe/Madrid`, `es`/`cat`): cámbialos en `modules/common.nix` si quieres otros.
+Requisitos: PC x86_64 con **UEFI**. Idioma, zona horaria y teclado vienen en español (`es_ES`, `Europe/Madrid`, teclado `es`): cámbialos en `modules/common.nix` si quieres otros.
 
 ## Antes de nada: elige tu usuario
 En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúsculas, sin espacios). Ese usuario se crea solo. En las opciones B y C tiene que ser **el mismo que ya usas**.
@@ -89,7 +89,7 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    git clone https://github.com/dangarthor-sketch/mono-nix /mnt/etc/nixos
    cd /mnt/etc/nixos
    nixos-generate-config --root /mnt --show-hardware-config > hosts/escritorio/hardware-configuration.nix
-   vim flake.nix            # cambia user = "usuario"; (o usa nano)
+   nano flake.nix           # cambia user = "usuario";
    git add -A
    git -c user.name=local -c user.email=local@localhost commit -qm "Mi equipo"   # opcional: quita el aviso "Git tree is dirty"
    ```
@@ -102,7 +102,12 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    nixos-enter --root /mnt -c 'passwd TU_USUARIO'
    reboot
    ```
-6. Aparece GRUB con el tema y SDDM con la sesión **niri** (Plasma también en la lista). Después mueve el repo a tu carpeta si quieres: `sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix`.
+6. Aparece GRUB con el tema y SDDM con la sesión **niri** (Plasma también en la lista).
+7. **Copia el repo a tu carpeta** (abre una terminal con `Super+Enter`). `/etc/nixos` es de root, y sin este paso **Ajustes → Programas** (quitar programas) y **Actualizar el sistema** no pueden modificarlo:
+   ```sh
+   sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix
+   ```
+   Desde aquí, reconstruye siempre desde `~/mono-nix`.
 
 ## Opción B — Sobre un NixOS ya instalado sin entorno gráfico
 
@@ -188,7 +193,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
-| swaybg · swayidle | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador o «Salvapantallas» en el menú) y pantalla apagada 10 min después; en KDE sale a los 5 min, antes del bloqueo |
+| swaybg · swayidle · swaylock | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador o «Salvapantallas» en el menú), bloqueo 5 min después y pantalla apagada a los 10; también se bloquea al suspender o cerrar la tapa, con `Super+Alt+L` y con el botón «Bloquear»; en KDE el salvapantallas sale a los 5 min, antes del bloqueo |
 | xwayland-satellite | apps X11 dentro de niri |
 | pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
 | polkit-kde-agent | ventana de contraseña de administrador |
@@ -201,7 +206,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | kitty | terminal (predeterminada) |
 | Brave · Firefox | navegadores |
 | Dolphin · Ark · Filelight | archivos · comprimidos · ver qué ocupa espacio |
-| Kate · vim · neovim · VS Code | editores (vim es el predeterminado) |
+| Kate · vim · neovim · VS Code | editores (Kate abre los archivos de texto; vim es el de la terminal) |
 | Obsidian | notas |
 | WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | ofimática [ArtCraft](https://github.com/storytold): textos, hojas de cálculo, presentaciones, PDF y maquetación (en alfa; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | vídeo y música |
@@ -239,7 +244,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 
 ## Atajos principales (niri)
 - `Super` (toque) / `Super+Espacio`: lanzador · `Super+Enter`: terminal (kitty) · `Super+E`: archivos · `Super+B`: navegador · `Super+Q`: cerrar ventana
-- `Super+K`: ver todos los atajos · `Super+Shift+E`: cerrar sesión
+- `Super+Alt+L`: bloquear la pantalla · `Super+K`: ver todos los atajos · `Super+Shift+E`: cerrar sesión
 
 ## Mantenimiento
 - Actualizar todo: `nix flake update && sudo nixos-rebuild switch --flake .#escritorio`

@@ -1,11 +1,18 @@
 # niri (compositor) + Quickshell (barra, dock y lanzador) con el rice Mono Nix.
 # Solo afecta a la sesión "niri"; la de Plasma sigue igual.
-{ config, pkgs, user, inputs, ... }:
+{ config, pkgs, lib, user, inputs, osConfig, ... }:
 let
   dot = ../dotfiles;
   wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
   polkitAgent = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
   font = "JetBrainsMono Nerd Font";
+  lockWallpaper = "${dot}/wallpapers/wave-lock-3840x2160.png";
+  swaylock = "${config.programs.swaylock.package}/bin/swaylock";
+
+  # Capturas: en la carpeta de imágenes con el nombre que le da xdg-user-dirs
+  # según el idioma del sistema (~/Imágenes/Capturas o ~/Pictures/Screenshots)
+  spanish = lib.hasPrefix "es" osConfig.i18n.defaultLocale;
+  screenshotDir = if spanish then "~/Imágenes/Capturas" else "~/Pictures/Screenshots";
 
   # Salvapantallas: el logo de NixOS girando en 3D con `fetch`, solo el logo,
   # centrado. fetch solo lee ~/.config/fetch/config, así que se le da un HOME
@@ -43,7 +50,6 @@ in
         keyboard {
             xkb {
                 layout "es"
-                variant "cat"
             }
             numlock
         }
@@ -90,7 +96,7 @@ in
     }
 
     prefer-no-csd
-    screenshot-path "~/Imágenes/Capturas/%Y-%m-%d_%H-%M-%S.png"
+    screenshot-path "${screenshotDir}/%Y-%m-%d_%H-%M-%S.png"
     hotkey-overlay { skip-at-startup; }
 
     environment {
@@ -232,7 +238,7 @@ in
         Mod+Shift+WheelScrollDown { focus-column-right; }
         Mod+Shift+WheelScrollUp   { focus-column-left; }
 
-        // Capturas (se guardan en ~/Imágenes/Capturas y se copian al portapapeles)
+        // Capturas (se guardan en ${screenshotDir} y se copian al portapapeles)
         Print      { screenshot; }
         Ctrl+Print { screenshot-screen; }
         Alt+Print  { screenshot-window; }
@@ -248,6 +254,7 @@ in
         XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
 
         // Sistema
+        Mod+Alt+L hotkey-overlay-title="Bloquear la pantalla" { spawn "${swaylock}" "-f"; }
         Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
         Mod+Shift+P { power-off-monitors; }
         Mod+Shift+E { quit; }
@@ -282,13 +289,22 @@ in
       m=$(cat "$HOME/.config/mono-nix/idle-minutes" 2>/dev/null)
       case "$m" in ""|*[!0-9]*) m=15 ;; esac
       pkill -u "$USER" -f "bin/swayidle -w "   # solo el de inactividad, no el del salvapantallas
-      [ "$m" -eq 0 ] && exit 0
       if [ -n "$NIRI_SOCKET" ]; then
-        # niri: a los m minutos sale el salvapantallas; 10 minutos después se apaga la pantalla
+        # niri: se bloquea siempre al suspender (o al cerrar la tapa) y con
+        # `loginctl lock-session`, aunque se haya elegido «Nunca» en Ajustes.
+        lock="${swaylock} -f"
+        if [ "$m" -eq 0 ]; then
+          exec ${pkgs.swayidle}/bin/swayidle -w before-sleep "$lock" lock "$lock"
+        fi
+        # a los m minutos sale el salvapantallas; 5 minutos después se bloquea
+        # y a los 10 se apaga la pantalla (como en KDE: salvapantallas y luego bloqueo)
         exec ${pkgs.swayidle}/bin/swayidle -w \
           timeout $((m * 60)) "mono-screensaver &" \
-          timeout $(((m + 10) * 60)) "niri msg action power-off-monitors"
+          timeout $(((m + 5) * 60)) "$lock" \
+          timeout $(((m + 10) * 60)) "niri msg action power-off-monitors" \
+          before-sleep "$lock" lock "$lock"
       else
+        [ "$m" -eq 0 ] && exit 0
         # KDE: salvapantallas a los 5 min, antes del bloqueo (10 min, kde.nix);
         # apagar la pantalla lo hace el propio Plasma (powerdevil).
         [ "$m" -gt 5 ] && m=5
@@ -326,6 +342,43 @@ in
       kill "$spid" 2>/dev/null
     '')
   ];
+
+  # ── Pantalla de bloqueo: swaylock ────────────────────────
+  # La lanzan mono-idle (inactividad, suspender, cerrar la tapa), Super+Alt+L
+  # y el botón «Bloquear» del lanzador. La contraseña es la de tu usuario.
+  programs.swaylock = {
+    enable = true;
+    settings = {
+      image = lockWallpaper;
+      scaling = "fill";
+      color = bg;
+      font = font;
+      font-size = 18;
+      indicator-radius = 90;
+      indicator-thickness = 6;
+      show-failed-attempts = true;
+      ignore-empty-password = true;
+      inside-color = "${bg}cc";
+      inside-clear-color = "${bg}cc";
+      inside-ver-color = "${bg}cc";
+      inside-wrong-color = "${bg}cc";
+      ring-color = "${dim}88";
+      ring-clear-color = "${dim}";
+      ring-ver-color = "${nix}";
+      ring-wrong-color = "ff3b30";
+      key-hl-color = "${nix}";
+      bs-hl-color = "${nixDark}";
+      line-color = "00000000";
+      line-clear-color = "00000000";
+      line-ver-color = "00000000";
+      line-wrong-color = "00000000";
+      separator-color = "00000000";
+      text-color = fg;
+      text-clear-color = fg;
+      text-ver-color = fg;
+      text-wrong-color = "ff3b30";
+    };
+  };
 
   # ── Lanzador: fuzzel ─────────────────────────────────────
   programs.fuzzel = {

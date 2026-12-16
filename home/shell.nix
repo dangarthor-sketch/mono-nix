@@ -50,11 +50,13 @@ in
   xdg.configFile."fastfetch/config.jsonc".source = "${dot}/fastfetch/config.jsonc";
 
   # ── Asociaciones de archivos ─────────────────────────────
+  # Los archivos de texto se abren con Kate al hacer doble clic (vim sigue
+  # siendo el editor de la terminal: $EDITOR, git, sudoedit…).
   xdg.mimeApps = {
     enable = true;
     defaultApplications =
       let
-        vim = "vim.desktop";
+        editor = "org.kde.kate.desktop";
         brave = "brave-browser.desktop";
         textTypes = [
           "text/plain" "text/markdown" "text/x-markdown" "text/x-log" "text/x-readme"
@@ -69,12 +71,11 @@ in
           "application/x-wine-extension-ini" "text/csv" "text/x-gitignore"
         ];
       in
-      (builtins.listToAttrs (map (t: { name = t; value = vim; }) textTypes))
+      (builtins.listToAttrs (map (t: { name = t; value = editor; }) textTypes))
       // {
         "text/html" = brave;
         "x-scheme-handler/http" = brave;
         "x-scheme-handler/https" = brave;
-        "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
       };
   };
 }
