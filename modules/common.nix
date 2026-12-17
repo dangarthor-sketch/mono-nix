@@ -155,6 +155,15 @@
 
   # Flatpak por si algo no está en nixpkgs
   services.flatpak.enable = true;
+  # Flathub ya añadido, para instalar apps desde Discover sin tocar la terminal
+  systemd.services.flathub-remote = {
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
+    path = [ pkgs.flatpak ];
+    script = "flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo";
+    serviceConfig = { Type = "oneshot"; Restart = "on-failure"; RestartSec = 30; };
+  };
 
   # Fuentes
   fonts.packages = with pkgs; [

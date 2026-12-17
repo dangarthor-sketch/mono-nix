@@ -46,11 +46,15 @@ PanelWindow {
         bottom: edge === "bottom"; top: edge === "top"
         left: edge === "left" || merged; right: edge === "right"
     }
+    // Al ocultarse, la ventana entera se desliza fuera de la pantalla (margen
+    // negativo): así el desenfoque de niri se mueve con ella y no hay que
+    // crear y destruir la ventana en cada aparición (eso daba tirones).
+    readonly property int hideOff: Math.round((1 - reveal) * (size + gap + 6))
     margins {
-        bottom: edge === "bottom" ? gap : 0
-        top: edge === "top" ? gap : 0
-        left: merged ? Ui.barLeftEnd + 12 : edge === "left" ? gap : 0
-        right: edge === "right" ? gap : 0
+        bottom: edge === "bottom" ? gap - hideOff : 0
+        top: edge === "top" ? gap - hideOff : 0
+        left: merged ? Ui.barLeftEnd + 12 : edge === "left" ? gap - hideOff : 0
+        right: edge === "right" ? gap - hideOff : 0
     }
     implicitWidth: vertical ? size : pill.width
     implicitHeight: vertical ? pill.height : size
@@ -62,15 +66,18 @@ PanelWindow {
     // Todo junto: capa superior (encima de la barra). Esa capa no se mueve con
     // el escritorio al cambiar de uno a otro, así que las apps se quedan quietas.
     WlrLayershell.layer: merged ? WlrLayer.Overlay : WlrLayer.Top
-    // Oculto = sin ventana (cuando acaba la animación de salida)
-    visible: shown || reveal > 0.01
+    // Siempre creada: oculta = fuera de la pantalla (ver hideOff)
+    visible: true
 
     // ── Animación de aparecer y desaparecer ──
     // 0 = oculto, 1 = visible. El dock entra desde su borde mientras se hace
     // visible y crece un poco; al ocultarse hace lo mismo al revés.
     property real reveal: shown ? 1 : 0
     // Todo junto no se anima: se queda quieto con la barra
-    Behavior on reveal { enabled: !dock.merged; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on reveal {
+        enabled: !dock.merged
+        NumberAnimation { duration: dock.shown ? 240 : 200; easing.type: dock.shown ? Easing.OutCubic : Easing.InCubic }
+    }
 
 
     // ── Autoocultar ──
@@ -85,7 +92,7 @@ PanelWindow {
         return ws ? !Niri.hasWindows(ws.id) : false;
     }
     readonly property bool wantShown: pillHover.hovered || triggerHover.hovered
-                                      || workspaceEmpty || Ui.launcherOpen || keep
+                                      || workspaceEmpty || Ui.launcherOpen || keep || appMenu.visible
                                       || (merged && !Niri.isFullscreen(dock.screen))
     property bool shown: true
     // Al salir el ratón espera 0,6 s; al cambiar de escritorio (o abrir una
@@ -170,14 +177,7 @@ PanelWindow {
         // de la barra, como en un escritorio estándar
         x: (parent.width - width) / 2
         y: (parent.height - height) / 2
-        // Animación: transparencia, tamaño y un desplazamiento hacia su borde
-        opacity: dock.reveal
-        scale: 0.92 + 0.08 * dock.reveal
-        transform: Translate {
-            readonly property real off: (1 - dock.reveal) * 14
-            x: dock.edge === "left" ? -off : dock.edge === "right" ? off : 0
-            y: dock.edge === "top" ? -off : dock.edge === "bottom" ? off : 0
-        }
+        // La animación la hace la ventana (se desliza desde su borde, ver hideOff)
         width: dock.vertical ? dock.size : row.implicitWidth + 16
         height: dock.vertical ? row.implicitHeight + 16 : dock.size
         radius: 18
@@ -185,8 +185,7 @@ PanelWindow {
         // la layer-rule de quickshell-dock); dentro de la barra, sin fondo
         color: dock.merged ? "transparent" : Theme.dockBg
 
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        // Sin animar el tamaño: cada paso redimensionaría la ventana (tirones)
 
         HoverHandler { id: pillHover }
 
@@ -224,13 +223,15 @@ PanelWindow {
                     hint: modelData.entry ? modelData.entry.name : modelData.appId
                     onClicked: dock.activate(modelData)
                     onMiddleClicked: if (modelData.entry) modelData.entry.execute()
+                    onRightClicked: { tip.target = null; appMenu.item = modelData; appMenu.target = btn; appMenu.visible = true; }
 
                     IconImage {
                         anchors.centerIn: parent
                         // un poco apartado del indicador de app abierta
                         anchors.verticalCenterOffset: dock.edge === "bottom" ? -2 : dock.edge === "top" ? 2 : 0
                         anchors.horizontalCenterOffset: dock.edge === "left" ? 2 : dock.edge === "right" ? -2 : 0
-                        implicitSize: Math.min(dock.btn - 6, dock.merged ? (btn.hovered ? 30 : 27) : (btn.hovered ? 38 : 34))
+                        implicitSize: Math.min(dock.btn - 6, dock.merged ? (btn.hovered ? 30 : 27)
+                                                : Math.round(dock.size * (btn.hovered ? 0.68 : 0.61)))
                         source: Ui.iconFor(btn.modelData.entry, btn.modelData.appId)
                         Behavior on implicitSize { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                     }
@@ -304,12 +305,155 @@ PanelWindow {
         }
     }
 
+    // ── Menú de clic derecho de una app: nueva ventana, fijar, mover, cerrar… ──
+    PopupWindow {
+        id: appMenu
+        property var item: null
+        property Item target: null
+        readonly property var win: {
+            if (!item || item.windows.length === 0) return null;
+            const f = Niri.focusedWindow;
+            return item.windows.find(w => f && w.id === f.id) || item.windows[0];
+        }
+        readonly property string pinId: item && item.entry ? item.entry.id : ""
+        grabFocus: true
+        visible: false
+        onVisibleChanged: if (!visible) item = null
+        readonly property int side: dock.edge === "top" ? Edges.Bottom : dock.edge === "left" ? Edges.Right
+                                  : dock.edge === "right" ? Edges.Left : Edges.Top
+        anchor.item: target
+        anchor.edges: side
+        anchor.gravity: side
+        anchor.margins.top: dock.edge === "bottom" ? -8 : 0
+        anchor.margins.bottom: dock.edge === "top" ? -8 : 0
+        anchor.margins.left: dock.edge === "right" ? -8 : 0
+        anchor.margins.right: dock.edge === "left" ? -8 : 0
+        implicitWidth: 240
+        implicitHeight: menuCol.implicitHeight + 12
+        color: "transparent"
+
+        function run(fn) { fn(); visible = false; }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: Theme.bg
+            border.color: Theme.line
+            ColumnLayout {
+                id: menuCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                spacing: 1
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.margins: 6
+                    text: appMenu.item ? (appMenu.item.entry ? appMenu.item.entry.name : appMenu.item.appId) : ""
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize + 1
+                    elide: Text.ElideRight
+                }
+                MenuItem {
+                    visible: !!(appMenu.item && appMenu.item.entry)
+                    icon: "\u{F0415}"; text: Tr.t("Nueva ventana")
+                    onClicked: appMenu.run(() => appMenu.item.entry.execute())
+                }
+                MenuItem {
+                    visible: appMenu.pinId !== ""
+                    icon: Settings.isPinned(appMenu.pinId) ? "\u{F0404}" : "\u{F0403}"
+                    text: Settings.isPinned(appMenu.pinId) ? Tr.t("Quitar del dock") : Tr.t("Fijar en el dock")
+                    onClicked: { const id = appMenu.pinId; appMenu.run(() => Settings.togglePin(id)); }
+                }
+                MenuItem {
+                    visible: appMenu.pinId !== ""
+                    icon: "\u{F0E05}"
+                    on: Settings.isAutostart(appMenu.pinId)
+                    text: Settings.isAutostart(appMenu.pinId) ? Tr.t("No abrir al iniciar sesión") : Tr.t("Abrir al iniciar sesión")
+                    onClicked: { const id = appMenu.pinId; appMenu.run(() => Settings.toggleAutostart(id)); }
+                }
+
+                Rectangle { visible: appMenu.win !== null; Layout.fillWidth: true; Layout.margins: 4; implicitHeight: 1; color: Theme.line }
+                MenuItem {
+                    visible: appMenu.win !== null
+                    icon: "\u{F0293}"; text: Tr.t("Pantalla completa")
+                    onClicked: { const id = String(appMenu.win.id); appMenu.run(() => Niri.action("fullscreen-window", "--id", id)); }
+                }
+                MenuItem {
+                    visible: appMenu.win !== null
+                    icon: "\u{F05B2}"
+                    text: appMenu.win && appMenu.win.is_floating ? Tr.t("Volver al mosaico") : Tr.t("Ventana flotante")
+                    onClicked: { const id = String(appMenu.win.id); appMenu.run(() => Niri.action("toggle-window-floating", "--id", id)); }
+                }
+                // Mover a otro escritorio: un botón por escritorio de esta pantalla
+                RowLayout {
+                    visible: appMenu.win !== null
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    spacing: 4
+                    Text { text: Tr.t("Mover a"); color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.fontSize + 1; Layout.fillWidth: true }
+                    Repeater {
+                        model: Niri.workspaces.filter(w => !dock.screen || w.output === dock.screen.name)
+                        delegate: Rectangle {
+                            id: wsBtn
+                            required property var modelData
+                            readonly property bool here: appMenu.win && appMenu.win.workspace_id === modelData.id
+                            implicitWidth: 26; implicitHeight: 26; radius: 7
+                            color: here ? Theme.nixDark : wsMa.containsMouse ? Theme.faint : Theme.surface
+                            Text { anchors.centerIn: parent; text: wsBtn.modelData.name || wsBtn.modelData.idx; color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.fontSize + 1 }
+                            MouseArea {
+                                id: wsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const id = String(appMenu.win.id), ws = String(wsBtn.modelData.name || wsBtn.modelData.idx);
+                                    appMenu.run(() => Niri.action("move-window-to-workspace", "--window-id", id, "--focus", "false", ws));
+                                }
+                            }
+                        }
+                    }
+                }
+                MenuItem {
+                    visible: appMenu.win !== null
+                    icon: "\u{F0156}"; text: Tr.t("Cerrar ventana"); danger: true
+                    onClicked: { const id = String(appMenu.win.id); appMenu.run(() => Niri.action("close-window", "--id", id)); }
+                }
+                MenuItem {
+                    visible: !!(appMenu.item && appMenu.item.windows.length > 1)
+                    icon: "\u{F05AD}"; text: Tr.t("Cerrar todas (%1)").arg(appMenu.item ? appMenu.item.windows.length : 0); danger: true
+                    onClicked: {
+                        const ids = appMenu.item.windows.map(w => String(w.id));
+                        appMenu.run(() => ids.forEach(id => Niri.action("close-window", "--id", id)));
+                    }
+                }
+            }
+        }
+    }
+
+    component MenuItem: Rectangle {
+        id: mi
+        property string icon
+        property string text
+        property bool danger: false
+        property bool on: false
+        signal clicked()
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 8
+        color: miMa.containsMouse ? (danger ? "#33ff3b30" : Theme.surface) : "transparent"
+        RowLayout {
+            anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+            spacing: 10
+            Text { text: mi.icon; color: mi.danger ? Theme.red : mi.on ? Theme.nix : Theme.dim; font.family: Theme.font; font.pixelSize: Theme.fontSize + 5 }
+            Text { text: mi.text; color: mi.danger ? Theme.red : Theme.fg; font.family: Theme.font; font.pixelSize: Theme.fontSize + 2; Layout.fillWidth: true; elide: Text.ElideRight }
+        }
+        MouseArea { id: miMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mi.clicked() }
+    }
+
     component DockButton: Item {
         id: b
         property string hint: ""
         readonly property bool hovered: ma.containsMouse
         signal clicked()
         signal middleClicked()
+        signal rightClicked()
         Layout.preferredWidth: dock.btn
         Layout.preferredHeight: dock.btn
 
@@ -325,8 +469,9 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            onClicked: mouse => mouse.button === Qt.MiddleButton ? b.middleClicked() : b.clicked()
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+            onClicked: mouse => mouse.button === Qt.MiddleButton ? b.middleClicked()
+                              : mouse.button === Qt.RightButton ? b.rightClicked() : b.clicked()
             onContainsMouseChanged: {
                 if (containsMouse) { tip.text = b.hint; tip.target = b; }
                 else if (tip.target === b) tip.target = null;

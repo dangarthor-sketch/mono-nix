@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -169,6 +170,27 @@ PanelWindow {
 
     component Sep: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
 
+    // Botón grande de Herramientas: icono y texto debajo
+    component ToolBtn: Rectangle {
+        id: tb
+        property string icon
+        property string text
+        property bool danger: false
+        signal clicked()
+        Layout.fillWidth: true
+        implicitHeight: 58
+        radius: 10
+        color: tbMa.containsMouse ? (danger ? "#33ff3b30" : Theme.faint) : Theme.surface
+        border.color: danger ? Theme.red : Theme.line
+        Column {
+            anchors.centerIn: parent
+            spacing: 3
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: tb.icon; color: tb.danger ? Theme.red : Theme.nix; font.pixelSize: Theme.fontSize + 10 }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: tb.text; font.pixelSize: Theme.fontSize }
+        }
+        MouseArea { id: tbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
+    }
+
     component Small: Text {
         color: Theme.dim
         font.family: Theme.font
@@ -312,7 +334,7 @@ PanelWindow {
     // ── Tarjeta ──
     Rectangle {
         id: card
-        width: Ui.popup === "wall" ? 440 : ["cpu", "ram", "disk"].indexOf(Ui.popup) >= 0 ? 340 : 320
+        width: Ui.popup === "wall" ? 440 : ["cpu", "ram", "disk", "tools"].indexOf(Ui.popup) >= 0 ? 340 : 320
         height: content.implicitHeight + 28
         // Junto a la barra, sin tapar el dock si está en el mismo borde
         y: Ui.barPos === "top" ? Ui.reservedTop + 8 : panel.height - Ui.reservedBottom - 8 - height
@@ -490,7 +512,7 @@ PanelWindow {
                 Sep {}
                 Button {
                     text: Tr.t("Más ajustes de red")
-                    onClicked: panel.settings(["kitty", "-e", "nmtui"])
+                    onClicked: panel.settings(["systemsettings", "kcm_networkmanagement"])
                 }
             }
 
@@ -567,7 +589,7 @@ PanelWindow {
                         text: bt.adapter && bt.adapter.discovering ? Tr.t("Buscando…") : Tr.t("Buscar")
                         onClicked: if (bt.adapter) bt.adapter.discovering = !bt.adapter.discovering
                     }
-                    Button { text: Tr.t("Más ajustes"); onClicked: panel.settings(["kitty", "-e", "bluetoothctl"]) }
+                    Button { text: Tr.t("Más ajustes"); onClicked: panel.settings(["systemsettings", "kcm_bluetooth"]) }
                 }
             }
 
@@ -700,6 +722,122 @@ PanelWindow {
                 }
             }
 
+            // ════════ Herramientas: capturas, grabación, color y portapapeles ════════
+            ColumnLayout {
+                id: tools
+                visible: Ui.popup === "tools"
+                Layout.fillWidth: true
+                spacing: 8
+                property var clips: []
+                readonly property bool want: panel.visible && Ui.popup === "tools"
+                onWantChanged: if (want) clipGet.running = true
+                Process {
+                    id: clipGet
+                    command: ["sh", "-c", "cliphist list 2>/dev/null | head -n 25"]
+                    stdout: StdioCollector {
+                        onStreamFinished: tools.clips = text.split("\n").filter(l => l.indexOf("\t") > 0)
+                            .map(l => ({ line: l, text: l.slice(l.indexOf("\t") + 1).replace(/\s+/g, " ").trim() }))
+                    }
+                }
+                Timer { id: clipRefresh; interval: 300; onTriggered: clipGet.running = true }
+
+                Title { text: Tr.t("Herramientas"); showToggle: false }
+
+                Small { text: Tr.t("Captura (se guarda y se copia)") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    ToolBtn { icon: "\u{F019E}"; text: Tr.t("Zona"); onClicked: Ui.tool("shot-area") }
+                    ToolBtn { icon: "\u{F0379}"; text: Tr.t("Pantalla"); onClicked: Ui.tool("shot-screen") }
+                    ToolBtn { icon: "\u{F05AF}"; text: Tr.t("Ventana"); onClicked: Ui.tool("shot-window") }
+                }
+
+                Small { text: Ui.recording ? Tr.t("Grabando… %1").arg(Ui.recordTime) : Tr.t("Grabar la pantalla (vídeo sin sonido)") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    ToolBtn { visible: !Ui.recording; icon: "\u{F044A}"; text: Tr.t("Grabar zona"); onClicked: Ui.tool("rec-area") }
+                    ToolBtn { visible: !Ui.recording; icon: "\u{F0567}"; text: Tr.t("Grabar pantalla"); onClicked: Ui.tool("rec-screen") }
+                    ToolBtn { visible: Ui.recording; danger: true; icon: "\u{F04DB}"; text: Tr.t("Detener (%1)").arg(Ui.recordTime); onClicked: Ui.tool("rec-stop") }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    ToolBtn { icon: "\u{F020A}"; text: Tr.t("Color"); onClicked: Ui.tool("color") }
+                    ToolBtn { icon: "\u{F056E}"; text: Tr.t("Vista general"); onClicked: Ui.tool("overview") }
+                    ToolBtn { icon: "\u{F030C}"; text: Tr.t("Atajos"); onClicked: Ui.tool("keys") }
+                }
+
+                Sep {}
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: Tr.t("Portapapeles"); font.bold: true; Layout.fillWidth: true }
+                    Small {
+                        visible: tools.clips.length > 0
+                        text: Tr.t("Borrar todo")
+                        color: clearMa.containsMouse ? Theme.red : Theme.dim
+                        MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { Quickshell.execDetached(["cliphist", "wipe"]); clipRefresh.restart(); } }
+                    }
+                }
+                Small { visible: tools.clips.length === 0; text: Tr.t("Vacío. Lo que copies aparecerá aquí; clic para volver a copiarlo.") ; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Flickable {
+                    visible: tools.clips.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(clipCol.implicitHeight, 240)
+                    contentHeight: clipCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ColumnLayout {
+                        id: clipCol
+                        width: parent.width
+                        spacing: 2
+                        Repeater {
+                            model: tools.clips
+                            delegate: Rectangle {
+                                id: clipRow
+                                required property var modelData
+                                readonly property bool image: modelData.text.indexOf("[[ binary data") === 0
+                                Layout.fillWidth: true
+                                implicitHeight: 30
+                                radius: 6
+                                color: clipMa.containsMouse ? Theme.surface : "transparent"
+                                MouseArea {
+                                    id: clipMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", clipRow.modelData.line]);
+                                        Ui.popup = "";
+                                    }
+                                }
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
+                                    spacing: 6
+                                    Label {
+                                        text: (clipRow.image ? "\u{F02E9}  " + Tr.t("Imagen") + " " + clipRow.modelData.text.replace(/^\[\[ binary data /, "").replace(/ \]\]$/, "") : clipRow.modelData.text)
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                        font.pixelSize: Theme.fontSize + 1
+                                        color: clipRow.image ? Theme.dim : Theme.fg
+                                    }
+                                    Small {
+                                        text: "\u{F0156}"
+                                        visible: clipMa.containsMouse || delMa.containsMouse
+                                        color: delMa.containsMouse ? Theme.red : Theme.dim
+                                        font.pixelSize: Theme.fontSize + 3
+                                        MouseArea { id: delMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: { Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | cliphist delete', "sh", clipRow.modelData.line]); clipRefresh.restart(); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ════════ CPU ════════
             ColumnLayout {
                 visible: Ui.popup === "cpu"
@@ -762,7 +900,7 @@ PanelWindow {
                     }
                 }
                 Small { visible: SysInfo.topCpu.length === 0; text: Tr.t("Midiendo…") }
-                Button { text: Tr.t("Monitor del sistema (btop)"); onClicked: panel.settings(["kitty", "-e", "btop"]) }
+                Button { text: Tr.t("Monitor del sistema"); onClicked: panel.settings(["missioncenter"]) }
             }
 
             // ════════ RAM ════════
@@ -806,7 +944,7 @@ PanelWindow {
                     }
                 }
                 Small { visible: SysInfo.topMem.length === 0; text: Tr.t("Midiendo…") }
-                Button { text: Tr.t("Monitor del sistema (btop)"); onClicked: panel.settings(["kitty", "-e", "btop"]) }
+                Button { text: Tr.t("Monitor del sistema"); onClicked: panel.settings(["missioncenter"]) }
             }
 
             // ════════ Disco ════════

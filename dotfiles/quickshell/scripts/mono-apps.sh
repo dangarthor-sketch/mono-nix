@@ -13,6 +13,9 @@
 #   mono-apps.sh flatpak-remove ID user|system
 #   mono-apps.sh profile-remove NOMBRE
 #
+# Con MONO_GUI=1 (lo pone Quickshell, Jobs.qml) apply/update/gc no esperan a
+# Intro y piden la contraseña con la ventana de polkit (pkexec) en vez de sudo.
+#
 # Salida de `list` (separada por tabuladores):
 #   tipo  ruta/id  paquete  nombre  icono  tamaño-propio  tamaño-que-liberaría  quitable  escritorio
 # tipo: nix (configuración), profile (nix profile) o flatpak.
@@ -21,6 +24,13 @@
 # Los tamaños de Nix se guardan en caché hasta que cambia el sistema.
 
 set -u
+gui=${MONO_GUI:-}
+pause() { [ -n "$gui" ] || { pause; }; }
+# Ejecutar como root: ventana de contraseña (polkit) desde la interfaz, sudo en la terminal
+asroot() {
+    if [ -n "$gui" ]; then pkexec "$(command -v env)" PATH="$PATH" HOME=/root "$@"
+    else sudo "$@"; fi
+}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix"
 mkdir -p "$cache"
 host=$(hostname)
@@ -207,6 +217,9 @@ remove() {
     echo OK
 }
 
+# Desde la interfaz, los mensajes de error también van a la salida que se muestra
+case "${1:-}" in apply|update|gc) [ -n "$gui" ] && exec 2>&1 ;; esac
+
 case "${1:-}" in
     list) list ;;
     repo) repo ;;
@@ -224,38 +237,41 @@ case "${1:-}" in
         r=$(repo)
         [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; exit 1; }
         echo "Aplicando $r#$host (te pedirá la contraseña)…"; echo
-        if sudo nixos-rebuild switch --flake "$r#$host"; then
+        if asroot nixos-rebuild switch --flake "$r#$host"; then
             rm -f "$cache/pending" "$cache/apps.key"; rm -rf "$undo_dir"
             echo; echo "Listo. Ya puedes cerrar esta ventana."
         else
             echo; echo "Algo falló: mira el mensaje de arriba. Puedes deshacer desde Ajustes → Programas."
+            pause; exit 1
         fi
-        printf 'Pulsa Intro para cerrar'; read -r _ ;;
+        pause ;;
     update)
         r=$(repo)
-        [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; printf 'Pulsa Intro para cerrar'; read -r _; exit 1; }
+        [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; pause; exit 1; }
         if [ ! -w "$r/flake.lock" ]; then
             echo "No puedes modificar $r (es de root). Cópialo a tu carpeta y vuelve a probar:"
             echo "  sudo cp -r $r ~/mono-nix && sudo chown -R $USER: ~/mono-nix"
-            printf 'Pulsa Intro para cerrar'; read -r _; exit 1
+            pause; exit 1
         fi
         echo "Buscando versiones nuevas en $r…"; echo
         if (cd "$r" && nix flake update) && echo && echo "Aplicando (te pedirá la contraseña)…" && echo \
-            && sudo nixos-rebuild switch --flake "$r#$host"; then
+            && asroot nixos-rebuild switch --flake "$r#$host"; then
             rm -f "$cache/apps.key"
             echo; echo "Sistema actualizado. Si el repo es tuyo en git, guarda el flake.lock nuevo (git commit)."
         else
             echo; echo "Algo falló: mira el mensaje de arriba. El sistema sigue como estaba."
             echo "Para volver al flake.lock anterior: cd $r && git checkout flake.lock"
+            pause; exit 1
         fi
-        printf 'Pulsa Intro para cerrar'; read -r _ ;;
+        pause ;;
     gc)
         echo "Borrando versiones del sistema de hace más de 7 días (te pedirá la contraseña)…"; echo
-        sudo nix-collect-garbage --delete-older-than 7d && nix-collect-garbage --delete-older-than 7d \
-            && sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot >/dev/null \
-            && { rm -f "$cache/apps.key"; echo; echo "Listo: espacio liberado y menú de arranque actualizado."; } \
-            || { echo; echo "Algo falló: mira el mensaje de arriba."; }
-        printf 'Pulsa Intro para cerrar'; read -r _ ;;
+        if asroot sh -c 'nix-collect-garbage --delete-older-than 7d && /nix/var/nix/profiles/system/bin/switch-to-configuration boot >/dev/null' \
+            && nix-collect-garbage --delete-older-than 7d; then
+            rm -f "$cache/apps.key"; echo; echo "Listo: espacio liberado y menú de arranque actualizado."; pause
+        else
+            echo; echo "Algo falló: mira el mensaje de arriba."; pause; exit 1
+        fi ;;
     store)
         total=$(nix path-info --all -s 2>/dev/null | awk '{ s += $2 } END { print s + 0 }')
         cur=$(nix path-info -S /run/current-system 2>/dev/null | awk '{ print $2 }')

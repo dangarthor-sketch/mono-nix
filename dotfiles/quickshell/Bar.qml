@@ -228,6 +228,41 @@ PanelWindow {
                 }
             }
 
+            // Grabando la pantalla: clic = detener
+            Pill {
+                id: recPill
+                visible: Ui.recording
+                color: "#33ff3b30"
+                border.color: Theme.red
+                Label { text: "\u{F044A} " + Ui.recordTime; color: Theme.red }
+                MouseArea { parent: recPill; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.tool("rec-stop") }
+            }
+
+            // Tarea de mantenimiento en marcha (actualizar, aplicar, limpiar): clic = ver progreso
+            Pill {
+                id: jobPill
+                visible: Jobs.status === "running"
+                Label {
+                    text: "\u{F0450}"
+                    color: Theme.nix
+                    RotationAnimation on rotation { running: jobPill.visible; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                }
+                Label { text: Jobs.title; font.pixelSize: Theme.fontSize + 1 }
+                MouseArea { parent: jobPill; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: Ui.openSettings(Jobs.kind === "gc" ? "storage" : Jobs.kind === "apply" ? "apps" : "about") }
+            }
+
+            // Herramientas: capturas, grabación, selector de color y portapapeles
+            Pill {
+                id: toolsPill
+                implicitWidth: implicitHeight
+                readonly property bool open: Ui.popup === "tools" && Ui.popupScreen === bar.screen.name
+                color: open ? Theme.nixDark : Theme.surface
+                Label { text: "\u{F1064}"; color: toolsPill.open ? Theme.fg : Theme.nix }
+                MouseArea { parent: toolsPill; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: Ui.togglePopup("tools", toolsPill, bar.screen.name) }
+            }
+
             // CPU, RAM y disco: cada uno abre su desplegable con el detalle
             // No molestar: clic = desactivar
             Pill {

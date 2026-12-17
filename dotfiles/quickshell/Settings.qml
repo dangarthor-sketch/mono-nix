@@ -71,7 +71,49 @@ Singleton {
             property int nightTemp: 4000
             // Lanzador: últimas apps abiertas (id del .desktop)
             property var recent: []
+            // Dock: apps fijadas (id del .desktop sin extensión), en orden
+            property var pinned: ["brave-browser", "spotify", "kitty",
+                                  "org.kde.dolphin", "code", "md.obsidian.Obsidian"]
+            // Apps que se abren solas al entrar en la sesión niri
+            property var autostart: []
+            // Personalización: color de acento (ver Theme.accents), tamaño del
+            // texto de la interfaz (1 = normal) y tamaño del dock en píxeles
+            property string accent: "nix"
+            property real textScale: 1.0
+            property int dockSize: 56
+            // Pantallas: modo "1920x1080@60.000", giro "normal|90|180|270" y apagadas
+            property var modes: ({})
+            property var transforms: ({})
+            property var outputsOff: ({})
         }
+    }
+
+    // Fijar/quitar una app del dock y abrirla/no al iniciar sesión
+    function isPinned(id) { return (s.pinned || []).indexOf(id) >= 0; }
+    function togglePin(id) {
+        if (!id) return;
+        s.pinned = isPinned(id) ? s.pinned.filter(x => x !== id) : (s.pinned || []).concat([id]);
+        file.writeAdapter();
+    }
+    // Mueve una app fijada `d` puestos (−1 = a la izquierda)
+    function movePin(id, d) {
+        const l = (s.pinned || []).slice(), i = l.indexOf(id), j = i + d;
+        if (i < 0 || j < 0 || j >= l.length) return;
+        l.splice(i, 1); l.splice(j, 0, id);
+        s.pinned = l; file.writeAdapter();
+    }
+    function isAutostart(id) { return (s.autostart || []).indexOf(id) >= 0; }
+    function toggleAutostart(id) {
+        if (!id) return;
+        s.autostart = isAutostart(id) ? s.autostart.filter(x => x !== id) : (s.autostart || []).concat([id]);
+        file.writeAdapter();
+    }
+    function setOutput(map, name, value) {
+        const m = Object.assign({}, s[map] || {});
+        if (value === undefined || value === null || value === "" || value === false) delete m[name];
+        else m[name] = value;
+        s[map] = m;
+        changed();
     }
 
     // Llamar después de cambiar algo de `s`
@@ -145,6 +187,8 @@ Singleton {
         s.clock24 = true; s.clockSeconds = false; s.clockDate = true; s.barStats = true;
         s.barPos = "top"; s.dockPos = "bottom"; s.dockAutoHide = true;
         s.nightMode = "off"; s.nightTemp = 4000; nightRestart.restart();
+        s.accent = "nix"; s.textScale = 1.0; s.dockSize = 56;
+        s.modes = ({}); s.transforms = ({}); s.outputsOff = ({});
         file.writeAdapter();
         lastError = "";
         Quickshell.execDetached(["sh", "-c",
@@ -173,6 +217,7 @@ Singleton {
         L.push("layout {");
         L.push("    gaps " + Math.round(s.gaps));
         L.push("    shadow { " + (s.shadows ? "on" : "off") + "; }");
+        L.push("    tab-indicator { active-color " + q(Theme.nix) + "; }");
         L.push("}");
         L.push("animations { " + (s.animations ? "on" : "off") + "; }");
         L.push("");
@@ -204,11 +249,15 @@ Singleton {
         L.push("        accel-speed " + num(s.mouseSpeed, 2));
         L.push("    }");
         L.push("}");
-        const sc = s.scales || {};
-        for (const name in sc) {
+        const sc = s.scales || {}, md = s.modes || {}, tf = s.transforms || {}, off = s.outputsOff || {};
+        const names = Object.keys(Object.assign({}, sc, md, tf, off));
+        for (const name of names) {
             L.push("");
             L.push("output " + q(name) + " {");
-            L.push("    scale " + num(sc[name], 2));
+            if (off[name]) L.push("    off");
+            if (sc[name]) L.push("    scale " + num(sc[name], 2));
+            if (md[name]) L.push("    mode " + q(md[name]));
+            if (tf[name] && tf[name] !== "normal") L.push("    transform " + q(tf[name]));
             L.push("}");
         }
         return L.join("\n") + "\n";

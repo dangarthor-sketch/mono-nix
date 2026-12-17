@@ -13,6 +13,8 @@ let
   # según el idioma del sistema (~/Imágenes/Capturas o ~/Pictures/Screenshots)
   spanish = lib.hasPrefix "es" osConfig.i18n.defaultLocale;
   screenshotDir = if spanish then "~/Imágenes/Capturas" else "~/Pictures/Screenshots";
+  recordDir = if spanish then "$HOME/Vídeos/Grabaciones" else "$HOME/Videos/Recordings";
+  tr = es: en: if spanish then es else en;
 
   # Salvapantallas: el logo de NixOS girando en 3D con `fetch`, solo el logo,
   # centrado. fetch solo lee ~/.config/fetch/config, así que se le da un HOME
@@ -59,6 +61,9 @@ in
             dwt
         }
         warp-mouse-to-focus
+        // La ventana activa es la que tiene el ratón encima (sin desplazar la
+        // vista si la ventana solo se ve en parte)
+        focus-follows-mouse max-scroll-amount="0%"
     }
 
     layout {
@@ -111,6 +116,8 @@ in
     spawn-at-startup "${polkitAgent}"
     // Apagar la pantalla tras 15 min sin usar (o lo elegido en Ajustes)
     spawn-at-startup "mono-idle"
+    // Historial del portapapeles (panel Herramientas, Super+Ctrl+V)
+    spawn-at-startup "wl-paste" "--watch" "cliphist" "-max-items" "200" "store"
 
     // El fondo también se ve detrás de los escritorios en la vista general
     layer-rule {
@@ -242,6 +249,13 @@ in
         Print      { screenshot; }
         Ctrl+Print { screenshot-screen; }
         Alt+Print  { screenshot-window; }
+        Mod+Shift+S hotkey-overlay-title="Captura de una zona" { screenshot; }
+        // Grabar la pantalla (otra vez el mismo atajo = detener)
+        Shift+Print      hotkey-overlay-title="Grabar una zona (repetir = detener)" { spawn "mono-record" "region"; }
+        Ctrl+Shift+Print hotkey-overlay-title="Grabar la pantalla (repetir = detener)" { spawn "mono-record" "screen"; }
+        Mod+Shift+C hotkey-overlay-title="Selector de color (copia el código)" { spawn "mono-pick-color"; }
+        // Panel de herramientas: capturas, grabación, color y portapapeles
+        Mod+Ctrl+V hotkey-overlay-title="Herramientas y portapapeles" { spawn "qs" "ipc" "call" "panel" "open" "tools"; }
 
         // Teclas multimedia / brillo
         XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
@@ -271,6 +285,49 @@ in
   # (archivos en ~/.config/mono-nix). Sin elegir nada, valen los de aquí.
   xdg.configFile."mono-nix/default-wallpaper".text = "${wallpaper}\n";
   home.packages = [
+    # Grabar la pantalla: `mono-record region|screen` empieza; volver a
+    # llamarlo (o `mono-record stop`, o el botón rojo de la barra) la detiene.
+    (pkgs.writeShellScriptBin "mono-record" ''
+      pidf="''${XDG_RUNTIME_DIR:-/tmp}/mono-record.pid"
+      ipc() { qs ipc call tools recording "$1" >/dev/null 2>&1; }
+      if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
+        kill -INT "$(cat "$pidf")"; exit 0
+      fi
+      [ "''${1:-}" = stop ] && exit 0
+      dir="${recordDir}"; mkdir -p "$dir"
+      f="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+      if [ "''${1:-screen}" = region ]; then
+        geo=$(${pkgs.slurp}/bin/slurp -d) || exit 0
+        ${pkgs.wf-recorder}/bin/wf-recorder -g "$geo" -f "$f" >/dev/null 2>&1 &
+      else
+        out=$(niri msg -j focused-output | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
+        if [ -n "$out" ]; then ${pkgs.wf-recorder}/bin/wf-recorder -o "$out" -f "$f" >/dev/null 2>&1 &
+        else ${pkgs.wf-recorder}/bin/wf-recorder -f "$f" >/dev/null 2>&1 &
+        fi
+      fi
+      rec=$!
+      echo "$rec" > "$pidf"; ipc 1
+      wait "$rec"
+      rm -f "$pidf"; ipc 0
+      if [ -s "$f" ]; then
+        act=$(${pkgs.libnotify}/bin/notify-send -a "${tr "Grabación" "Recording"}" -i video-x-generic \
+          -A open="${tr "Ver" "Play"}" -A folder="${tr "Abrir carpeta" "Open folder"}" \
+          "${tr "Grabación guardada" "Recording saved"}" "$(basename "$f")")
+        case "$act" in
+          open) xdg-open "$f" ;;
+          folder) dolphin --select "$f" ;;
+        esac
+      fi
+    '')
+    # Selector de color: clic en cualquier punto de la pantalla, copia #rrggbb
+    (pkgs.writeShellScriptBin "mono-pick-color" ''
+      out=$(niri msg pick-color 2>/dev/null) || exit 0
+      hex=$(printf '%s\n' "$out" | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)
+      [ -n "$hex" ] || exit 0
+      printf '%s' "$hex" | wl-copy
+      ${pkgs.libnotify}/bin/notify-send -a "${tr "Selector de color" "Color picker"}" -i color-picker \
+        "${tr "Color copiado" "Color copied"}: $hex"
+    '')
     # Fondo: imagen con swaybg o vídeo/GIF animado con mpvpaper (sin sonido,
     # en bucle y en pausa mientras no se ve). Lo elige Ajustes o la barra.
     (pkgs.writeShellScriptBin "mono-wallpaper" ''

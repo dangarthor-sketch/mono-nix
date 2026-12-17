@@ -21,6 +21,7 @@ Item {
         { key: "sound",   name: Tr.t("Sonido"),icon: "󰕾" },
         { key: "display", name: Tr.t("Pantalla"),icon: "󰍹" },
         { key: "look",    name: Tr.t("Apariencia"),icon: "󰏘" },
+        { key: "dock",    name: Tr.t("Dock e inicio"),icon: "󰀻" },
         { key: "input",   name: Tr.t("Ratón y teclado"),icon: "󰌌" },
         { key: "notif",   name: Tr.t("Notificaciones"),icon: "󰂚" },
         { key: "bar",     name: Tr.t("Barra y reloj"),icon: "󰥔" },
@@ -288,6 +289,36 @@ Item {
         }
         SizeBar { Layout.fillWidth: true; implicitHeight: 8; radius: 4; frac: dm.frac; warn: true }
     }
+
+                    component AppRow: Rectangle {
+                        id: ar
+                        property string appId
+                        readonly property var entry: { DesktopEntries.applications.values; return DesktopEntries.byId(appId); }
+                        default property alias buttons: arButtons.data
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        radius: 8
+                        color: arMa.containsMouse ? Theme.surface : "transparent"
+                        MouseArea { id: arMa; anchors.fill: parent; hoverEnabled: true }
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                            spacing: 10
+                            IconImage { implicitSize: 24; source: Ui.iconFor(ar.entry, ar.appId) }
+                            Label { text: ar.entry ? ar.entry.name : ar.appId; elide: Text.ElideRight; Layout.fillWidth: true }
+                            RowLayout { id: arButtons; spacing: 4 }
+                        }
+                    }
+                    component IconBtn: Rectangle {
+                        id: ib
+                        property string icon
+                        property bool on: false
+                        signal clicked()
+                        implicitWidth: 28; implicitHeight: 28; radius: 7
+                        color: ibMa.containsMouse ? Theme.faint : "transparent"
+                        Label { anchors.centerIn: parent; text: ib.icon; color: ib.on ? Theme.nix : Theme.dim; font.pixelSize: Theme.fontSize + 5 }
+                        MouseArea { id: ibMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.clicked() }
+                    }
+
 
     component SearchField: Rectangle {
         id: sf
@@ -627,7 +658,7 @@ Item {
                             onStreamFinished: {
                                 try {
                                     const o = JSON.parse(text);
-                                    disp.outputs = Object.values(o).filter(x => x.logical);
+                                    disp.outputs = Object.values(o).sort((a, b) => a.name.localeCompare(b.name));
                                 } catch (e) { disp.outputs = []; }
                             }
                         }
@@ -655,7 +686,23 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             spacing: 6
-                            readonly property real scale: Settings.s.scales[modelData.name] || modelData.logical.scale
+                            readonly property bool isOn: !!modelData.logical
+                            readonly property real scale: Settings.s.scales[modelData.name] || (isOn ? modelData.logical.scale : 1)
+                            readonly property var modeOptions: {
+                                const seen = {}, out = [];
+                                const ms = (modelData.modes || []).slice().sort((a, b) =>
+                                    (b.width * b.height - a.width * a.height) || (b.refresh_rate - a.refresh_rate));
+                                for (const m of ms) {
+                                    const hz = Math.round(m.refresh_rate / 1000);
+                                    const k = m.width + "x" + m.height + "@" + hz;
+                                    if (seen[k] || out.length >= 8) continue;
+                                    seen[k] = true;
+                                    out.push({ label: m.width + "×" + m.height + " · " + hz + " Hz",
+                                               value: m.width + "x" + m.height + "@" + (m.refresh_rate / 1000).toFixed(3) });
+                                }
+                                return out;
+                            }
+                            readonly property string modeNow: mode ? mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3) : ""
                             readonly property var mode: modelData.modes[modelData.current_mode] || null
                             Heading {
                                 text: (outItem.modelData.make + " " + outItem.modelData.model).trim()
@@ -666,8 +713,33 @@ Item {
                                     ? Tr.t("%1×%2 a %3 Hz").arg(outItem.mode.width).arg(outItem.mode.height).arg(Math.round(outItem.mode.refresh_rate / 1000))
                                     : ""
                             }
-                            Label { text: Tr.t("Tamaño de textos y ventanas") }
+                            Toggle {
+                                visible: disp.outputs.length > 1
+                                         && (!outItem.isOn || disp.outputs.filter(x => x.logical).length > 1)
+                                text: Tr.t("Usar esta pantalla")
+                                checked: outItem.isOn
+                                onToggled: { Settings.setOutput("outputsOff", outItem.modelData.name, outItem.isOn ? true : null); outRefresh.restart(); }
+                            }
+                            Label { visible: outItem.isOn && outItem.modeOptions.length > 1; text: Tr.t("Resolución") }
                             Choice {
+                                visible: outItem.isOn && outItem.modeOptions.length > 1
+                                options: outItem.modeOptions
+                                current: Settings.s.modes[outItem.modelData.name] || outItem.modeNow
+                                onPicked: v => { Settings.setOutput("modes", outItem.modelData.name, v); outRefresh.restart(); }
+                            }
+                            Label { visible: outItem.isOn; text: Tr.t("Orientación") }
+                            Choice {
+                                visible: outItem.isOn
+                                options: [
+                                    { label: Tr.t("Normal"), value: "normal" }, { label: "90°", value: "90" },
+                                    { label: "180°", value: "180" }, { label: "270°", value: "270" }
+                                ]
+                                current: Settings.s.transforms[outItem.modelData.name] || "normal"
+                                onPicked: v => { Settings.setOutput("transforms", outItem.modelData.name, v === "normal" ? null : v); outRefresh.restart(); }
+                            }
+                            Label { visible: outItem.isOn; text: Tr.t("Tamaño de textos y ventanas") }
+                            Choice {
+                                visible: outItem.isOn
                                 options: [
                                     { label: "100 %", value: 1 }, { label: "125 %", value: 1.25 },
                                     { label: "150 %", value: 1.5 }, { label: "175 %", value: 1.75 },
@@ -780,6 +852,64 @@ Item {
                         }
                     }
                     Hint { text: Tr.t("Para añadir más fondos, copia imágenes en %1 y vídeos o GIF (fondos animados) en %2. También puedes cambiarlo con el botón junto al reloj.").arg(Wallpapers.short(Wallpapers.picturesDir)).arg(Wallpapers.short(Wallpapers.videosDir)) }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button { text: Tr.t("Elegir otra imagen o vídeo…"); onClicked: pickWall.running = true }
+                        Button { text: Tr.t("Abrir carpeta de fondos"); onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["dolphin", Wallpapers.picturesDir]); } }
+                    }
+                    Process {
+                        id: pickWall
+                        command: ["kdialog", "--title", Tr.t("Elegir fondo de pantalla"), "--getopenfilename", Quickshell.env("HOME"),
+                                  "image/png image/jpeg image/webp image/gif video/mp4 video/webm video/x-matroska video/quicktime"]
+                        stdout: StdioCollector { onStreamFinished: { const f = text.trim(); if (f !== "") Settings.setWallpaper(f); } }
+                    }
+
+                    Heading { text: Tr.t("Color de acento") }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: Object.keys(Theme.accents)
+                            delegate: Rectangle {
+                                id: sw
+                                required property string modelData
+                                readonly property var a: Theme.accents[modelData]
+                                readonly property bool on: (Settings.s.accent || "nix") === modelData
+                                width: 34; height: 34; radius: 17
+                                color: a.light
+                                border.width: on ? 3 : 0
+                                border.color: Theme.fg
+                                Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: sw.a.dark; visible: sw.on }
+                                MouseArea {
+                                    id: swMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { Settings.s.accent = sw.modelData; Settings.changed(); }
+                                }
+                            }
+                        }
+                    }
+                    Hint { text: Tr.t("%1 · se usa en la barra, el dock, los menús y las pestañas de niri.").arg(Tr.t(Theme.accent.name)) }
+
+                    Heading { text: Tr.t("Tamaño") }
+                    Label { text: Tr.t("Texto de la barra y los menús") }
+                    Choice {
+                        options: [
+                            { label: Tr.t("Pequeño"), value: 0.9 }, { label: Tr.t("Normal"), value: 1 },
+                            { label: Tr.t("Grande"), value: 1.2 }, { label: Tr.t("Muy grande"), value: 1.4 }
+                        ]
+                        current: Settings.s.textScale
+                        onPicked: v => { Settings.s.textScale = v; Settings.save(); }
+                    }
+                    Slider {
+                        text: Tr.t("Tamaño del dock")
+                        from: 40; to: 80
+                        value: Settings.s.dockSize
+                        shown: Math.round(value) + " px"
+                        onMoved: v => { Settings.s.dockSize = Math.round(v); Settings.save(); }
+                    }
 
                     Heading { text: Tr.t("Ventanas") }
                     Slider {
@@ -814,6 +944,64 @@ Item {
                         checked: Settings.s.animations
                         onToggled: { Settings.s.animations = !Settings.s.animations; Settings.changed(); }
                     }
+                }
+
+                // ════════ Dock e inicio ════════
+                ColumnLayout {
+                    id: dockSec
+                    visible: page.section === "dock"
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Heading { text: Tr.t("Apps fijadas en el dock") }
+                    Repeater {
+                        model: Settings.s.pinned || []
+                        delegate: AppRow {
+                            required property string modelData
+                            required property int index
+                            appId: modelData
+                            IconBtn { icon: "\u{F0141}"; visible: index > 0; onClicked: Settings.movePin(modelData, -1) }
+                            IconBtn { icon: "\u{F0142}"; visible: index < Settings.s.pinned.length - 1; onClicked: Settings.movePin(modelData, 1) }
+                            IconBtn { icon: "\u{F0156}"; onClicked: Settings.togglePin(modelData) }
+                        }
+                    }
+                    Hint { visible: (Settings.s.pinned || []).length === 0; text: Tr.t("No hay ninguna app fijada.") }
+
+                    Heading { text: Tr.t("Abrir al iniciar sesión") }
+                    Repeater {
+                        model: Settings.s.autostart || []
+                        delegate: AppRow {
+                            required property string modelData
+                            appId: modelData
+                            IconBtn { icon: "\u{F0156}"; onClicked: Settings.toggleAutostart(modelData) }
+                        }
+                    }
+                    Hint { visible: (Settings.s.autostart || []).length === 0; text: Tr.t("Ninguna: al entrar solo sale el escritorio.") }
+
+                    Heading { text: Tr.t("Añadir apps") }
+                    SearchField { id: dockSearch; placeholder: Tr.t("Buscar app…") }
+                    Repeater {
+                        model: {
+                            const q = dockSearch.text.trim().toLowerCase();
+                            if (q === "") return [];
+                            return DesktopEntries.applications.values
+                                .filter(e => !e.noDisplay && (e.name.toLowerCase().indexOf(q) >= 0 || e.id.toLowerCase().indexOf(q) >= 0))
+                                .slice(0, 8).map(e => e.id);
+                        }
+                        delegate: AppRow {
+                            required property string modelData
+                            appId: modelData
+                            Button {
+                                text: Settings.isPinned(modelData) ? Tr.t("Quitar del dock") : Tr.t("Fijar en el dock")
+                                onClicked: Settings.togglePin(modelData)
+                            }
+                            Button {
+                                text: Settings.isAutostart(modelData) ? Tr.t("No abrir al iniciar") : Tr.t("Abrir al iniciar")
+                                onClicked: Settings.toggleAutostart(modelData)
+                            }
+                        }
+                    }
+                    Hint { text: Tr.t("También con clic derecho sobre una app en el dock o en el menú de inicio. Que el dock se oculte o no, en «Barra y reloj».") }
                 }
 
                 // ════════ Ratón y teclado ════════
@@ -1180,6 +1368,19 @@ Item {
                     }
 
                     Hint { text: Tr.t("Todo lo instalado en este equipo y cuánto espacio liberarías al quitarlo. Lo que está en tu configuración se quita del archivo .nix y se aplica al pulsar «Aplicar cambios».") }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button {
+                            text: "󰏗  " + Tr.t("Instalar programas")
+                            onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["plasma-discover", "--mode", "Browsing"]); }
+                        }
+                        Button {
+                            text: Tr.t("Actualizar el sistema")
+                            onClicked: Jobs.start("update")
+                        }
+                    }
+                    Hint { text: Tr.t("«Instalar programas» abre Discover: apps de Flathub que se instalan al momento, sin contraseña ni reconstruir. Luego aparecen en el menú y se quitan desde aquí.") }
 
                     // Cambios pendientes
                     Rectangle {
@@ -1198,21 +1399,20 @@ Item {
                                 wrapMode: Text.Wrap
                                 text: Tr.t("Para quitar: %1").arg(apps.pending.join(", "))
                             }
-                            Hint { text: Tr.t("Se abrirá una terminal que te pedirá la contraseña. Tarda un poco.") }
+                            Hint { text: Tr.t("Te pedirá la contraseña y tarda un poco; puedes seguir usando el equipo mientras.") }
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: 8
                                 Button {
                                     text: Tr.t("Aplicar cambios")
-                                    onClicked: {
-                                        Ui.launcherOpen = false;
-                                        Quickshell.execDetached(["kitty", "--title", Tr.t("Aplicar cambios"), "-e", "sh", page.appsScript, "apply"]);
-                                    }
+                                    onClicked: Jobs.start("apply")
                                 }
                                 Button { text: Tr.t("Deshacer el último"); onClicked: apps.run(["undo"]) }
                             }
                         }
                     }
+                    JobCard { kinds: ["apply", "update"] }
+                    Connections { target: Jobs; function onFinished() { apps.reload(); } }
                     Hint { visible: apps.message !== ""; text: apps.message; color: Theme.red }
 
                     SearchField { id: search; placeholder: Tr.t("Buscar programa…") }
@@ -1547,13 +1747,11 @@ Item {
                         }
                         Button {
                             text: Tr.t("Limpiar")
-                            onClicked: {
-                                Ui.launcherOpen = false;
-                                Quickshell.execDetached(["kitty", "--title", Tr.t("Liberar espacio"), "-e", "sh", page.appsScript, "gc"]);
-                            }
+                            onClicked: Jobs.start("gc")
                         }
                     }
                     Hint { text: Tr.t("Limpiar borra las versiones de hace más de 7 días (pide la contraseña). La actual y las recientes se quedan.") }
+                    JobCard { kinds: ["gc"] }
                 }
 
                 // ════════ Sistema ════════
@@ -1613,10 +1811,7 @@ Item {
                         spacing: 8
                         Button {
                             text: Tr.t("Actualizar el sistema")
-                            onClicked: {
-                                Ui.launcherOpen = false;
-                                Quickshell.execDetached(["kitty", "--title", Tr.t("Actualizar el sistema"), "-e", "sh", page.appsScript, "update"]);
-                            }
+                            onClicked: Jobs.start("update")
                         }
                         Button {
                             text: about.copied ? Tr.t("Copiado") : Tr.t("Copiar esta información")
@@ -1634,6 +1829,7 @@ Item {
                         }
                     }
                     Hint { text: Tr.t("Actualizar descarga las versiones nuevas de todo y las aplica (pide la contraseña; puede tardar).") }
+                    JobCard {}
 
                     Heading { text: Tr.t("Más opciones") }
                     Flow {

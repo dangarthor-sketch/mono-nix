@@ -46,5 +46,15 @@
     kdePackages.polkit-kde-agent-1    # ventana de contraseña de polkit
     kdePackages.breeze kdePackages.breeze-icons  # cursores e iconos
 
+    # Para no tener que abrir la terminal (panel Herramientas, Ajustes…)
+    wl-clipboard cliphist   # portapapeles con historial (Super+Ctrl+V)
+    wf-recorder slurp       # grabar la pantalla o una zona (mono-record)
+    libnotify               # notify-send: avisos de grabaciones, actualizaciones…
+    mission-center          # monitor del sistema gráfico (cerrar procesos colgados)
+    kdePackages.plasma-nm   # ajustes de red avanzados (VPN, IP fija…) en systemsettings
+    kdePackages.bluedevil   # ajustes de Bluetooth avanzados en systemsettings
+    kdePackages.discover    # tienda de apps (Flatpak/Flathub) para instalar sin terminal
+    kdePackages.kdialog     # «Elegir otra imagen…» del fondo (Ajustes → Apariencia)
+
   ];
 }

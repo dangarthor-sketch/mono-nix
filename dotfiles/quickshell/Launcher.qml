@@ -169,6 +169,15 @@ PanelWindow {
 
     readonly property var view: gridMode ? grid : list
 
+    // Menú de clic derecho sobre una app: abrir, fijar en el dock, abrir al iniciar
+    function openCtx(e, item, mx, my) {
+        if (!e) return;
+        const p = item.mapToItem(null, mx, my);
+        ctx.entry = e;
+        ctx.x = Math.min(p.x, menu.width - ctx.width - 8);
+        ctx.y = Math.min(p.y, menu.height - ctx.implicitHeight - 8);
+    }
+
     function launch(e) {
         if (!e) return;
         Ui.launcherOpen = false;
@@ -200,6 +209,7 @@ PanelWindow {
     }
 
     onVisibleChanged: {
+        if (!visible) ctx.entry = null;
         if (visible) {
             search.text = "";
             calcMode = false;
@@ -256,7 +266,7 @@ PanelWindow {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: "#997ebae4" }
+                GradientStop { position: 0.5; color: Theme.accentGlow }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
@@ -538,7 +548,7 @@ PanelWindow {
                         model: menu.gridMode ? menu.results : []
                         highlightMoveDuration: 0
                         boundsBehavior: Flickable.StopAtBounds
-                        highlight: Rectangle { radius: 14; color: "#1a7ebae4"; border.color: "#557ebae4" }
+                        highlight: Rectangle { radius: 14; color: Theme.accentSoft; border.color: Theme.accentLine }
 
                         delegate: Item {
                             id: gcell
@@ -551,7 +561,9 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: grid.currentIndex = gcell.index
-                                onClicked: menu.launch(gcell.modelData)
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: mouse => mouse.button === Qt.RightButton
+                                    ? menu.openCtx(gcell.modelData, gcell, mouse.x, mouse.y) : menu.launch(gcell.modelData)
                             }
                             ColumnLayout {
                                 anchors.fill: parent
@@ -590,7 +602,7 @@ PanelWindow {
                         highlightMoveDuration: 0
                         highlightFollowsCurrentItem: true
                         boundsBehavior: Flickable.StopAtBounds
-                        highlight: Rectangle { radius: 12; color: "#1a7ebae4"; border.color: "#557ebae4" }
+                        highlight: Rectangle { radius: 12; color: Theme.accentSoft; border.color: Theme.accentLine }
 
                         delegate: Item {
                             id: lrow
@@ -603,7 +615,9 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: list.currentIndex = lrow.index
-                                onClicked: menu.launch(lrow.modelData)
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: mouse => mouse.button === Qt.RightButton
+                                    ? menu.openCtx(lrow.modelData, lrow, mouse.x, mouse.y) : menu.launch(lrow.modelData)
                             }
                             RowLayout {
                                 anchors.fill: parent
@@ -663,8 +677,8 @@ PanelWindow {
                                     id: rc
                                     required property var modelData
                                     width: 64; height: 64; radius: 14
-                                    color: rcMa.containsMouse ? "#1a7ebae4" : Theme.surface
-                                    border.color: rcMa.containsMouse ? "#557ebae4" : Theme.line
+                                    color: rcMa.containsMouse ? Theme.accentSoft : Theme.surface
+                                    border.color: rcMa.containsMouse ? Theme.accentLine : Theme.line
                                     IconImage {
                                         anchors.centerIn: parent
                                         implicitSize: 34
@@ -677,7 +691,9 @@ PanelWindow {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: menu.launch(rc.modelData)
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        onClicked: mouse => mouse.button === Qt.RightButton
+                                            ? menu.openCtx(rc.modelData, rc, mouse.x, mouse.y) : menu.launch(rc.modelData)
                                     }
                                     // Nombre al pasar el ratón
                                     Rectangle {
@@ -712,8 +728,8 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 92
                             radius: 14
-                            color: "#1a7ebae4"
-                            border.color: "#557ebae4"
+                            color: Theme.accentSoft
+                            border.color: Theme.accentLine
                             ColumnLayout {
                                 anchors { fill: parent; leftMargin: 16; rightMargin: 16; topMargin: 10; bottomMargin: 10 }
                                 spacing: 2
@@ -806,8 +822,8 @@ PanelWindow {
                         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 44; leftMargin: 16; rightMargin: 16 }
                         height: 84
                         radius: 14
-                        color: "#1a7ebae4"
-                        border.color: "#557ebae4"
+                        color: Theme.accentSoft
+                        border.color: Theme.accentLine
                         RowLayout {
                             anchors { fill: parent; leftMargin: 18; rightMargin: 18 }
                             spacing: 14
@@ -872,6 +888,68 @@ PanelWindow {
                 PowerButton { icon: "\u{F04B2}"; label: Tr.t("Suspender"); onClicked: menu.power("suspend") }
                 PowerButton { icon: "\u{F0709}"; label: Tr.t("Reiniciar"); confirm: true; onClicked: menu.power("reboot") }
                 PowerButton { icon: "\u{F0425}"; label: Tr.t("Apagar"); danger: true; confirm: true; onClicked: menu.power("poweroff") }
+            }
+        }
+    }
+
+            component CtxItem: Rectangle {
+                id: ci
+                property string icon
+                property string text
+                signal clicked()
+                Layout.fillWidth: true
+                implicitHeight: 32
+                radius: 8
+                color: ciMa.containsMouse ? Theme.surface : "transparent"
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                    spacing: 10
+                    Text { text: ci.icon; color: Theme.nix; font.family: Theme.font; font.pixelSize: Theme.fontSize + 5 }
+                    Text { text: ci.text; color: Theme.fg; font.family: Theme.font; font.pixelSize: Theme.fontSize + 2; Layout.fillWidth: true; elide: Text.ElideRight }
+                }
+                MouseArea { id: ciMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ci.clicked(); ctx.entry = null; } }
+            }
+
+    // ── Menú contextual de una app ──
+    Item {
+        anchors.fill: parent
+        visible: ctx.entry !== null
+        z: 100
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: ctx.entry = null
+        }
+        Rectangle {
+            id: ctx
+            property var entry: null
+            readonly property string eid: entry ? entry.id : ""
+            width: 250
+            implicitHeight: ctxCol.implicitHeight + 12
+            height: implicitHeight
+            radius: 12
+            color: Theme.bg
+            border.color: Theme.line
+            ColumnLayout {
+                id: ctxCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                spacing: 1
+                Text {
+                    Layout.fillWidth: true; Layout.margins: 6
+                    text: ctx.entry ? ctx.entry.name : ""
+                    color: Theme.dim; font.family: Theme.font; font.pixelSize: Theme.fontSize + 1; elide: Text.ElideRight
+                }
+                CtxItem { icon: "\u{F040A}"; text: Tr.t("Abrir"); onClicked: { const e = ctx.entry; menu.launch(e); } }
+                CtxItem {
+                    icon: Settings.isPinned(ctx.eid) ? "\u{F0404}" : "\u{F0403}"
+                    text: Settings.isPinned(ctx.eid) ? Tr.t("Quitar del dock") : Tr.t("Fijar en el dock")
+                    onClicked: Settings.togglePin(ctx.eid)
+                }
+                CtxItem {
+                    icon: "\u{F0E05}"
+                    text: Settings.isAutostart(ctx.eid) ? Tr.t("No abrir al iniciar sesión") : Tr.t("Abrir al iniciar sesión")
+                    onClicked: Settings.toggleAutostart(ctx.eid)
+                }
             }
         }
     }

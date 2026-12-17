@@ -41,7 +41,7 @@ Singleton {
             const s = Quickshell.screens[0];
             popupScreen = s.name;
             // el de fondos sale bajo su botón (junto al reloj); el resto, a la derecha
-            popupX = name === "wall" ? s.width / 2 - 70 : s.width - 200;
+            popupX = name === "wall" ? s.width / 2 - 70 : name === "tools" ? s.width - 420 : s.width - 200;
             popup = name;
         }
         function close(): void { popup = ""; }
@@ -93,15 +93,78 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: dnd = text.split("\n").indexOf("do-not-disturb") >= 0 }
     }
 
-    // Apps fijadas en el dock (id del .desktop sin la extensión)
-    readonly property var pinned: [
-        "brave-browser",
-        "spotify",
-        "kitty",
-        "org.kde.dolphin",
-        "code",
-        "md.obsidian.Obsidian"
-    ]
+    // Apps fijadas en el dock (Ajustes → Apariencia, o clic derecho en el dock/lanzador)
+    readonly property var pinned: Settings.s.pinned || []
+
+    // ── Grabación de pantalla (mono-record avisa con qs ipc call tools recording 1|0) ──
+    property bool recording: false
+    property real recordStart: 0
+    onRecordingChanged: { recordStart = recording ? Date.now() : 0; recordSecs = 0; }
+    property int recordSecs: 0
+    readonly property string recordTime: Math.floor(recordSecs / 60) + ":" + String(recordSecs % 60).padStart(2, "0")
+    Timer {
+        running: Ui.recording
+        interval: 1000
+        repeat: true
+        onTriggered: Ui.recordSecs = Math.round((Date.now() - Ui.recordStart) / 1000)
+    }
+    Process {
+        running: true
+        command: ["sh", "-c", 'f="${XDG_RUNTIME_DIR:-/tmp}/mono-record.pid"; [ -f "$f" ] && kill -0 "$(cat "$f")" 2>/dev/null && echo 1']
+        stdout: StdioCollector { onStreamFinished: recording = text.trim() === "1" }
+    }
+    // Herramientas: captura, grabación, color, portapapeles
+    function tool(name) {
+        popup = "";
+        launcherOpen = false;
+        toolTimer.what = name;
+        toolTimer.restart();   // que se cierre el menú antes de capturar
+    }
+    Timer {
+        id: toolTimer
+        property string what: ""
+        interval: 250
+        onTriggered: {
+            switch (what) {
+            case "shot-area": Niri.action("screenshot"); break;
+            case "shot-screen": Niri.action("screenshot-screen"); break;
+            case "shot-window": Niri.action("screenshot-window"); break;
+            case "rec-area": Quickshell.execDetached(["mono-record", "region"]); break;
+            case "rec-screen": Quickshell.execDetached(["mono-record", "screen"]); break;
+            case "rec-stop": Quickshell.execDetached(["mono-record", "stop"]); break;
+            case "color": Quickshell.execDetached(["mono-pick-color"]); break;
+            case "overview": Niri.action("toggle-overview"); break;
+            case "keys": Niri.action("show-hotkey-overlay"); break;
+            }
+        }
+    }
+    // qs ipc call tools recording 1|0 · qs ipc call tools run shot-area|rec-screen|color…
+    IpcHandler {
+        target: "tools"
+        function recording(on: string): void { Ui.recording = on === "1" || on === "true"; }
+        function run(name: string): void { Ui.tool(name); }
+    }
+
+    // ── Apps al iniciar sesión (Ajustes → Apariencia o clic derecho en el lanzador) ──
+    // Solo una vez por sesión de niri, aunque Quickshell se reinicie.
+    Process {
+        id: autostartCheck
+        command: ["sh", "-c", '[ -n "$NIRI_SOCKET" ] || exit 0; f="${XDG_RUNTIME_DIR:-/tmp}/mono-autostart-$(basename "$NIRI_SOCKET")"; [ -e "$f" ] || { touch "$f"; echo go; }']
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() === "go") autostartTimer.start()
+        }
+    }
+    Timer {
+        id: autostartTimer
+        interval: 2500   // que DesktopEntries haya leído los .desktop
+        onTriggered: {
+            for (const id of (Settings.s.autostart || [])) {
+                const e = DesktopEntries.byId(id);
+                if (e) e.execute();
+            }
+        }
+    }
+    Component.onCompleted: autostartCheck.running = true
 
     // Busca la entrada .desktop que corresponde al app_id de una ventana
     function entryFor(appId) {
