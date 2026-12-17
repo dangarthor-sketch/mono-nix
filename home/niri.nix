@@ -340,6 +340,10 @@ in
         # Sin token de activación: si no, kitty se pone delante y se salta
         # el open-focused false de la window-rule (no debe quitar el foco)
         unset XDG_ACTIVATION_TOKEN DESKTOP_STARTUP_ID
+        # En Plasma, kitty por Wayland pide activarse él solo y KWin le da el
+        # foco (y salta al escritorio 4) pese a la regla; por XWayland sí la
+        # respeta la prevención de robo de foco (regla en home/kde.nix)
+        [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ] && export KITTY_DISABLE_WAYLAND=1
       fi
       pgrep -u "$USER" -f -- "--class mono-updates" >/dev/null && exit 0
       exec ${pkgs.kitty}/bin/kitty --class "$class" --title "${tr "Actualizaciones" "Updates"}" sh "$script"

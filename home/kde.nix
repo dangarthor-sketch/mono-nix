@@ -291,7 +291,11 @@ in
 
       # Dolphin, Ajustes, Kate, Obsidian y VS Code al 92 % aun estando activas
       kwinrulesrc = {
-        General = { count = 2; rules = "mononix-opacity,mononix-updates"; };
+        General = {
+          count = 2;
+          rules = "mononix-opacity,mononix-updates";
+          Order = "mononix-opacity,mononix-updates";   # KWin 6.8 lee la lista de aquí
+        };
         mononix-opacity = {
           Description = "Mono Nix: transparencia activa";
           opacityactive = 92;
