@@ -97,8 +97,9 @@ Singleton {
     }
     // Mueve una app fijada `d` puestos (−1 = a la izquierda)
     function movePin(id, d) {
-        const l = (s.pinned || []).slice(), i = l.indexOf(id), j = i + d;
-        if (i < 0 || j < 0 || j >= l.length) return;
+        const l = (s.pinned || []).slice(), i = l.indexOf(id);
+        const j = Math.max(0, Math.min(l.length - 1, i + d));
+        if (i < 0 || j === i) return;
         l.splice(i, 1); l.splice(j, 0, id);
         s.pinned = l; file.writeAdapter();
     }

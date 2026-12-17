@@ -159,6 +159,23 @@ PanelWindow {
         return out;
     }
 
+    // ── Reordenar arrastrando las apps fijadas ──
+    // Mientras se arrastra, el icono sigue al ratón y los demás se apartan;
+    // al soltar se guarda el orden nuevo (Settings.movePin).
+    property int dragIndex: -1
+    property real dragDelta: 0
+    readonly property int pinnedCount: items.filter(i => i.pinned).length
+    readonly property real step: btn + 4
+    readonly property int dragShift: dragIndex < 0 ? 0
+        : Math.max(-dragIndex, Math.min(pinnedCount - 1 - dragIndex, Math.round(dragDelta / step)))
+    // Desplazamiento de los demás iconos fijados para dejar hueco
+    function makeRoom(i) {
+        if (dragIndex < 0 || i === dragIndex || i >= pinnedCount) return 0;
+        if (dragShift > 0 && i > dragIndex && i <= dragIndex + dragShift) return -step;
+        if (dragShift < 0 && i < dragIndex && i >= dragIndex + dragShift) return step;
+        return 0;
+    }
+
     function activate(it) {
         if (it.windows.length === 0) {
             if (it.entry) it.entry.execute();
@@ -229,6 +246,22 @@ PanelWindow {
                     onClicked: dock.activate(modelData)
                     onMiddleClicked: if (modelData.entry) modelData.entry.execute()
                     onRightClicked: { tip.target = null; appMenu.item = modelData; appMenu.target = btn; appMenu.visible = true; }
+
+                    draggable: modelData.pinned
+                    onDragMoved: d => { dock.dragIndex = index; dock.dragDelta = d; }
+                    onDropped: {
+                        const sh = dock.dragShift, id = modelData.appId;
+                        dock.dragIndex = -1; dock.dragDelta = 0;
+                        if (sh !== 0) Settings.movePin(id, sh);
+                    }
+                    readonly property real offset: dock.dragIndex === index ? dock.dragDelta : dock.makeRoom(index)
+                    z: dock.dragIndex === index ? 10 : 0
+                    transform: Translate {
+                        x: dock.vertical ? 0 : btn.offset
+                        y: dock.vertical ? btn.offset : 0
+                        Behavior on x { enabled: dock.dragIndex !== btn.index; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on y { enabled: dock.dragIndex !== btn.index; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
 
                     IconImage {
                         anchors.centerIn: parent
@@ -369,6 +402,21 @@ PanelWindow {
                     text: Settings.isPinned(appMenu.pinId) ? Tr.t("Quitar del dock") : Tr.t("Fijar en el dock")
                     onClicked: { const id = appMenu.pinId; appMenu.run(() => Settings.togglePin(id)); }
                 }
+                RowLayout {
+                    visible: !!(appMenu.item && appMenu.item.pinned) && dock.pinnedCount > 1
+                    Layout.fillWidth: true
+                    spacing: 2
+                    MenuItem {
+                        icon: dock.vertical ? "\u{F005D}" : "\u{F004D}"
+                        text: dock.vertical ? Tr.t("Subir") : Tr.t("A la izquierda")
+                        onClicked: { const id = appMenu.item.appId; appMenu.run(() => Settings.movePin(id, -1)); }
+                    }
+                    MenuItem {
+                        icon: dock.vertical ? "\u{F0045}" : "\u{F0054}"
+                        text: dock.vertical ? Tr.t("Bajar") : Tr.t("A la derecha")
+                        onClicked: { const id = appMenu.item.appId; appMenu.run(() => Settings.movePin(id, 1)); }
+                    }
+                }
                 MenuItem {
                     visible: appMenu.pinId !== ""
                     icon: "\u{F0E05}"
@@ -459,6 +507,9 @@ PanelWindow {
         signal clicked()
         signal middleClicked()
         signal rightClicked()
+        property bool draggable: false
+        signal dragMoved(real delta)
+        signal dropped()
         Layout.preferredWidth: dock.btn
         Layout.preferredHeight: dock.btn
 
@@ -475,8 +526,23 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-            onClicked: mouse => mouse.button === Qt.MiddleButton ? b.middleClicked()
-                              : mouse.button === Qt.RightButton ? b.rightClicked() : b.clicked()
+            property point start
+            property bool dragging: false
+            onPressed: mouse => { start = mapToItem(null, mouse.x, mouse.y); dragging = false; }
+            onPositionChanged: mouse => {
+                if (!pressed || !b.draggable || !(pressedButtons & Qt.LeftButton)) return;
+                const p = mapToItem(null, mouse.x, mouse.y);
+                const d = dock.vertical ? p.y - start.y : p.x - start.x;
+                if (!dragging && Math.abs(d) > 8) { dragging = true; tip.target = null; }
+                if (dragging) b.dragMoved(d);
+            }
+            onReleased: if (dragging) b.dropped()
+            onCanceled: if (dragging) { dragging = false; b.dropped(); }
+            onClicked: mouse => {
+                if (dragging) { dragging = false; return; }   // fue un arrastre, no un clic
+                mouse.button === Qt.MiddleButton ? b.middleClicked()
+                    : mouse.button === Qt.RightButton ? b.rightClicked() : b.clicked();
+            }
             onContainsMouseChanged: {
                 if (containsMouse) { tip.text = b.hint; tip.target = b; }
                 else if (tip.target === b) tip.target = null;
