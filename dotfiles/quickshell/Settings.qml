@@ -72,7 +72,7 @@ Singleton {
             // Lanzador: últimas apps abiertas (id del .desktop)
             property var recent: []
             // Dock: apps fijadas (id del .desktop sin extensión), en orden
-            property var pinned: ["brave-browser", "spotify", "kitty",
+            property var pinned: ["firefox", "spotify", "kitty",
                                   "org.kde.dolphin", "code", "md.obsidian.Obsidian"]
             // Apps que se abren solas al entrar en la sesión niri
             property var autostart: []

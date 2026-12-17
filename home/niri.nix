@@ -185,7 +185,7 @@ in
         F14 { quit; }
         Mod+Shift+D hotkey-overlay-title="Lanzador en lista (fuzzel)" { spawn "fuzzel"; }
         Mod+E hotkey-overlay-title="Archivos (Dolphin)" { spawn "dolphin"; }
-        Mod+B hotkey-overlay-title="Navegador (Brave)" { spawn "brave"; }
+        Mod+B hotkey-overlay-title="Navegador (Firefox)" { spawn "firefox"; }
 
         // Ventanas
         Mod+Q repeat=false { close-window; }

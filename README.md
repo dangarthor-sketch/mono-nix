@@ -212,7 +212,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | Programa | Para qué |
 |----------|----------|
 | kitty | terminal (predeterminada) |
-| Brave · Firefox | navegadores |
+| Firefox | navegador |
 | Dolphin · Ark · Filelight | archivos · comprimidos · ver qué ocupa espacio |
 | Kate · vim · neovim · VS Code | editores (Kate abre los archivos de texto; vim es el de la terminal) |
 | Obsidian | notas |

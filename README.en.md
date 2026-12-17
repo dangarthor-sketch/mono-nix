@@ -221,7 +221,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | Program | Purpose |
 |----------|----------|
 | kitty | terminal (default) |
-| Brave · Firefox | web browsers |
+| Firefox | web browser |
 | Dolphin · Ark · Filelight | files · archives · disk usage |
 | Kate · vim · neovim · VS Code | editors (Kate opens text files; vim is the terminal editor) |
 | Obsidian | notes |

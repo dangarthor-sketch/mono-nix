@@ -154,7 +154,7 @@ in
             name = "org.kde.plasma.icontasks";
             config.General = {
               launchers = [
-                "applications:com.brave.Browser.desktop"
+                "applications:firefox.desktop"
                 "applications:spotify.desktop"
                 "applications:kitty.desktop"
                 "applications:org.kde.dolphin.desktop"
@@ -227,7 +227,7 @@ in
         General = {
           TerminalApplication = "kitty";
           TerminalService = "kitty.desktop";
-          BrowserApplication = "brave-browser.desktop";
+          BrowserApplication = "firefox.desktop";
           accentColorFromWallpaper = false;
         };
         WM.activeFont = "JetBrainsMono Nerd Font,10,-1,5,800,0,0,0,0,0,0,0,0,0,0,1,ExtraBold";

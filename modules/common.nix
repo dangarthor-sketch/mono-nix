@@ -126,7 +126,6 @@
     # Aplicaciones
     vlc mpv
     kitty           # terminal
-    brave           # navegador
     spotify
     obsidian        # notas
     vscode

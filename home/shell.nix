@@ -57,7 +57,7 @@ in
     defaultApplications =
       let
         editor = "org.kde.kate.desktop";
-        brave = "brave-browser.desktop";
+        firefox = "firefox.desktop";
         textTypes = [
           "text/plain" "text/markdown" "text/x-markdown" "text/x-log" "text/x-readme"
           "text/x-csrc" "text/x-chdr" "text/x-c++src" "text/x-c++hdr"
@@ -73,9 +73,9 @@ in
       in
       (builtins.listToAttrs (map (t: { name = t; value = editor; }) textTypes))
       // {
-        "text/html" = brave;
-        "x-scheme-handler/http" = brave;
-        "x-scheme-handler/https" = brave;
+        "text/html" = firefox;
+        "x-scheme-handler/http" = firefox;
+        "x-scheme-handler/https" = firefox;
       };
   };
 }
