@@ -1,6 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, osConfig, ... }:
 let
   dot = ../dotfiles;
+  tr = es: en: if lib.hasPrefix "es" osConfig.i18n.defaultLocale then es else en;
   wallpaper = "${dot}/wallpapers/wave-3840x2160.png";
 in
 {
@@ -26,6 +27,29 @@ in
     OnlyShowIn=KDE;
     NoDisplay=true
   '';
+  # ── Buscar actualizaciones al entrar (como en niri) ─────
+  # mono-updates-window (niri.nix) espera a tener internet y abre la ventana;
+  # la regla de KWin de abajo la manda al escritorio 4 sin quitar el foco.
+  xdg.configFile."autostart/mono-updates.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Mono Nix: buscar actualizaciones
+    Exec=mono-updates-window
+    OnlyShowIn=KDE;
+    NoDisplay=true
+  '';
+  # Para buscarlas a mano (en niri también está en Ajustes → Sistema)
+  xdg.desktopEntries.mono-updates = {
+    name = tr "Buscar actualizaciones" "Check for updates";
+    comment = tr "Sistema, kernel, git del repo y Flatpak" "System, kernel, repo git and Flatpak";
+    exec = "mono-updates-window now";
+    icon = "system-software-update";
+    categories = [ "System" ];
+    settings.Keywords = "update;updates;actualizar;actualizaciones;nixos;flatpak;";
+  };
+  # kdotool: el botón «Ver» del aviso lleva a la ventana (escritorio 4)
+  home.packages = [ pkgs.kdotool ];
+
   # «Salvapantallas» en el menú de apps (Plasma, fuzzel y el lanzador de Quickshell)
   xdg.desktopEntries.mono-screensaver = {
     name = "Salvapantallas";
@@ -267,7 +291,7 @@ in
 
       # Dolphin, Ajustes, Kate, Obsidian y VS Code al 92 % aun estando activas
       kwinrulesrc = {
-        General = { count = 1; rules = "mononix-opacity"; };
+        General = { count = 2; rules = "mononix-opacity,mononix-updates"; };
         mononix-opacity = {
           Description = "Mono Nix: transparencia activa";
           opacityactive = 92;
@@ -275,6 +299,19 @@ in
           wmclass = "dolphin|systemsettings|kate|obsidian|code";
           wmclasscomplete = false;
           wmclassmatch = 3;
+        };
+        # Búsqueda de actualizaciones al entrar: en el escritorio 4 y sin
+        # quitar el foco (la de «Buscar actualizaciones» a mano, mono-updates-now,
+        # se abre normal en el escritorio actual)
+        mononix-updates = {
+          Description = "Mono Nix: actualizaciones en el escritorio 4";
+          wmclass = "mono-updates";
+          wmclasscomplete = false;
+          wmclassmatch = 1;          # exacta
+          desktops = "Desktop_4";
+          desktopsrule = 3;          # al abrirse
+          fsplevel = 4;              # prevención de robo de foco: extrema
+          fsplevelrule = 2;          # forzar
         };
       };
     };

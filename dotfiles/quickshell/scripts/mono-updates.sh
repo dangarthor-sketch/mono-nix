@@ -4,8 +4,9 @@
 # final ofrece actualizar, y no toca nada si no se elige.
 #
 # Lo abre niri al entrar en la sesión, en cuanto hay internet, en una ventana
-# en el último escritorio (mono-updates-window, home/niri.nix). También:
-# Ajustes → Sistema → Buscar actualizaciones.
+# en el último escritorio (mono-updates-window, home/niri.nix). En Plasma, igual
+# con un autostart y una regla de KWin (home/kde.nix). También: Ajustes →
+# Sistema → Buscar actualizaciones (niri) o «Buscar actualizaciones» en el menú.
 set -u
 case "${LANG:-}" in es*) es=1 ;; *) es= ;; esac
 t() { if [ -n "$es" ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
@@ -132,7 +133,12 @@ summary=${summary% · }
 if [ -t 0 ] && command -v notify-send >/dev/null; then
     (act=$(notify-send -a "Mono Nix" -i system-software-update -t 30000 -A show="$(t 'Ver' 'Show')" \
         "$(t 'Hay actualizaciones' 'Updates available')" "$summary")
-     [ "$act" = show ] && command -v niri >/dev/null && niri msg action focus-window --id "$(niri msg -j windows | jq -r '.[] | select(.app_id == "mono-updates") | .id' | head -n1)") >/dev/null 2>&1 &
+     [ "$act" = show ] || exit 0
+     if [ -n "${NIRI_SOCKET:-}" ] && command -v niri >/dev/null; then
+         niri msg action focus-window --id "$(niri msg -j windows | jq -r '.[] | select(.app_id == "mono-updates") | .id' | head -n1)"
+     elif command -v kdotool >/dev/null; then
+         kdotool search --class '^mono-updates$' windowactivate
+     fi) >/dev/null 2>&1 &
 fi
 
 # ── Qué hacer ──
