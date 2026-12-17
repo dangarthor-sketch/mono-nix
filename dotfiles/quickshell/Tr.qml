@@ -39,6 +39,7 @@ Singleton {
         "Borrar todo": "Clear all",
         "Buscar app…": "Search app…",
         "Cancelar": "Cancel",
+        "Borrando del disco… %1 elementos": "Deleting from disk… %1 items",
         "Captura (se guarda y se copia)": "Screenshot (saved and copied)",
         "Cerrar": "Close",
         "Cerrar todas (%1)": "Close all (%1)",

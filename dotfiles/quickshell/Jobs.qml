@@ -29,6 +29,9 @@ Singleton {
         kind = k;
         title = titleFor(k);
         lines = [];
+        buf = [];
+        deleted = 0;
+        shownDeleted = 0;
         status = "running";
         proc.command = ["env", "MONO_GUI=1", "sh", script, k];
         proc.running = true;
@@ -36,17 +39,42 @@ Singleton {
     function stop() { if (proc.running) proc.signal(15); }
     function clear() { if (!proc.running) { status = ""; lines = []; } }
 
+    // La salida se guarda aquí sin tocar la interfaz y se pasa a `lines` unas
+    // pocas veces por segundo: limpiar escribe miles de líneas («deleting …»)
+    // y actualizar la tarjeta con cada una dejaba Quickshell bloqueado (sin
+    // dock ni tecla Super).
+    property var buf: []
+    property int deleted: 0
+    property int shownDeleted: 0
+    function flush() {
+        if (buf.length === 0 && deleted === shownDeleted) return;
+        let a = lines;
+        // Contador de borrados: una sola línea que se va actualizando
+        if (deleted !== shownDeleted) {
+            const msg = "\u200b" + Tr.t("Borrando del disco… %1 elementos").arg(deleted);
+            a = (shownDeleted > 0 && a.length && a[a.length - 1].indexOf("\u200b") === 0) ? a.slice(0, -1) : a.slice();
+            a.push(msg);
+            shownDeleted = deleted;
+        }
+        a = a.concat(buf);
+        buf = [];
+        lines = a.length > 200 ? a.slice(a.length - 200) : a;
+    }
+    Timer { interval: 300; repeat: true; running: proc.running; onTriggered: root.flush() }
+
     Process {
         id: proc
         stdout: SplitParser {
             onRead: data => {
                 const l = data.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, "").replace(/\s+$/, "");
                 if (l === "") return;
-                const a = root.lines.concat([l]);
-                root.lines = a.length > 300 ? a.slice(a.length - 300) : a;
+                // «deleting '/nix/store/…'»: solo se cuentan (ver flush)
+                if (l.indexOf("deleting '/nix/store/") === 0) { root.deleted++; return; }
+                root.buf.push(l);
             }
         }
         onExited: (code, st) => {
+            root.flush();
             const ok = code === 0;
             root.status = ok ? "ok" : "fail";
             root.finished(root.kind, ok);
