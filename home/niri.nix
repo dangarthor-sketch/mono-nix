@@ -125,12 +125,9 @@ in
         place-within-backdrop true
     }
 
-    // Dock flotante: cristal esmerilado (difumina lo de detrás) con sus esquinas
-    layer-rule {
-        match namespace="^quickshell-dock$"
-        geometry-corner-radius 18
-        background-effect { blur true; }
-    }
+    // El dock no lleva desenfoque de niri: niri difumina toda su ventana (que
+    // es más grande que el dock para que pueda deslizarse con fluidez) y
+    // quedaba un rectángulo borroso con el dock escondido.
 
     // Esquinas redondeadas para todas las ventanas
     window-rule {

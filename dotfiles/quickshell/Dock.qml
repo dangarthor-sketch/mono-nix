@@ -46,27 +46,27 @@ PanelWindow {
         bottom: edge === "bottom"; top: edge === "top"
         left: edge === "left" || merged; right: edge === "right"
     }
-    // Al ocultarse, la ventana entera se desliza fuera de la pantalla (margen
-    // negativo): así el desenfoque de niri se mueve con ella y no hay que
-    // crear y destruir la ventana en cada aparición (eso daba tirones).
-    readonly property int hideOff: Math.round((1 - reveal) * (size + gap + 6))
+    // La ventana no se mueve nunca: va pegada a su borde y mide el dock más su
+    // separación. Lo que se desliza es la pastilla dentro de ella (lo pinta la
+    // GPU, fluido); moverla con márgenes obligaba a niri a recolocar la
+    // ventana en cada fotograma y la animación iba a saltos.
+    readonly property int thick: merged ? size : size + gap
     margins {
-        bottom: edge === "bottom" ? gap - hideOff : 0
-        top: edge === "top" ? gap - hideOff : 0
-        left: merged ? Ui.barLeftEnd + 12 : edge === "left" ? gap - hideOff : 0
-        right: edge === "right" ? gap - hideOff : 0
+        left: merged ? Ui.barLeftEnd + 12 : 0
     }
-    implicitWidth: vertical ? size : pill.width
-    implicitHeight: vertical ? pill.height : size
+    implicitWidth: vertical ? thick : pill.width
+    implicitHeight: vertical ? pill.height : thick
+    // Solo la pastilla recibe clics (lo transparente de alrededor, no)
+    mask: Region { item: pill }
     // Autoocultable: no reserva espacio, las ventanas usan toda la pantalla.
     // Si se mantiene siempre, reserva su sitio (tamaño + margen).
     exclusionMode: keep ? ExclusionMode.Auto : ExclusionMode.Ignore
     color: "transparent"
-    WlrLayershell.namespace: "quickshell-dock"
+    WlrLayershell.namespace: "mono-dock"   // sin la layer-rule de desenfoque antigua
     // Todo junto: capa superior (encima de la barra). Esa capa no se mueve con
     // el escritorio al cambiar de uno a otro, así que las apps se quedan quietas.
     WlrLayershell.layer: merged ? WlrLayer.Overlay : WlrLayer.Top
-    // Siempre creada: oculta = fuera de la pantalla (ver hideOff)
+    // Siempre creada (crearla en cada aparición daba tirones)
     visible: true
 
     // ── Animación de aparecer y desaparecer ──
@@ -76,7 +76,7 @@ PanelWindow {
     // Todo junto no se anima: se queda quieto con la barra
     Behavior on reveal {
         enabled: !dock.merged
-        NumberAnimation { duration: dock.shown ? 240 : 200; easing.type: dock.shown ? Easing.OutCubic : Easing.InCubic }
+        NumberAnimation { duration: dock.shown ? 320 : 220; easing.type: dock.shown ? Easing.OutQuint : Easing.InCubic }
     }
 
 
@@ -175,14 +175,19 @@ PanelWindow {
         id: pill
         // Centrado en su borde; todo junto: justo después de la parte izquierda
         // de la barra, como en un escritorio estándar
-        x: (parent.width - width) / 2
-        y: (parent.height - height) / 2
-        // La animación la hace la ventana (se desliza desde su borde, ver hideOff)
+        // Oculto: fuera de la ventana, del lado de su borde (+ la sombra)
+        readonly property real off: (1 - dock.reveal) * (dock.size + dock.gap + 8)
+        x: dock.merged || !dock.vertical ? (parent.width - width) / 2
+           : dock.edge === "left" ? dock.gap - off : off
+        y: dock.merged || dock.vertical ? (parent.height - height) / 2
+           : dock.edge === "top" ? dock.gap - off : off
+        opacity: dock.merged ? 1 : 0.3 + 0.7 * dock.reveal
+        layer.enabled: !dock.merged && dock.reveal > 0 && dock.reveal < 1   // una textura mientras se mueve
         width: dock.vertical ? dock.size : row.implicitWidth + 16
         height: dock.vertical ? row.implicitHeight + 16 : dock.size
         radius: 18
-        // Flotante y translúcido, sin líneas (niri difumina lo de detrás, ver
-        // la layer-rule de quickshell-dock); dentro de la barra, sin fondo
+        // Flotante y casi opaco, sin líneas ni desenfoque (ver home/niri.nix);
+        // dentro de la barra, sin fondo
         color: dock.merged ? "transparent" : Theme.dockBg
 
         // Sin animar el tamaño: cada paso redimensionaría la ventana (tirones)
