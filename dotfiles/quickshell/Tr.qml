@@ -39,6 +39,8 @@ Singleton {
         "Borrar todo": "Clear all",
         "Buscar app…": "Search app…",
         "Cancelar": "Cancel",
+        "Buscar actualizaciones": "Check for updates",
+        "Buscar mira si hay versiones nuevas del sistema, del kernel, del repo en GitHub y de Flatpak (también se hace solo al entrar, en el último escritorio). Actualizar las descarga y las aplica (pide la contraseña; puede tardar).": "Check looks for new versions of the system, the kernel, the repo on GitHub and Flatpak (it also runs by itself at login, on the last workspace). Update downloads and applies them (asks for your password; it may take a while).",
         "A la izquierda": "Move left",
         "A la derecha": "Move right",
         "Subir": "Move up",

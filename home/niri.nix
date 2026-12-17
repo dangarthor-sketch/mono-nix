@@ -116,6 +116,8 @@ in
     spawn-at-startup "${polkitAgent}"
     // Apagar la pantalla tras 15 min sin usar (o lo elegido en Ajustes)
     spawn-at-startup "mono-idle"
+    // Buscar actualizaciones en cuanto haya internet (ventana en el último escritorio)
+    spawn-at-startup "mono-updates-window"
     // Historial del portapapeles (panel Herramientas, Super+Ctrl+V)
     spawn-at-startup "wl-paste" "--watch" "cliphist" "-max-items" "200" "store"
 
@@ -149,6 +151,12 @@ in
         match app-id="mono-screensaver"
         open-fullscreen true
         opacity 1.0
+    }
+    // Búsqueda de actualizaciones al entrar: en el último escritorio, sin quitar el foco
+    window-rule {
+        match app-id="^mono-updates$"
+        open-on-workspace "4"
+        open-focused false
     }
     // Diálogos pequeños flotantes
     window-rule {
@@ -315,6 +323,23 @@ in
           folder) dolphin --select "$f" ;;
         esac
       fi
+    '')
+    # Buscar actualizaciones (sistema, kernel, git del repo, Flatpak) en una
+    # ventana: al entrar en niri, en cuanto hay internet, en el último
+    # escritorio (window-rule de arriba). `mono-updates-window now` la abre ya
+    # en el escritorio actual (Ajustes → Sistema → Buscar actualizaciones).
+    (pkgs.writeShellScriptBin "mono-updates-window" ''
+      script="$HOME/.config/quickshell/scripts/mono-updates.sh"
+      class=mono-updates
+      if [ "''${1:-}" = now ]; then
+        class=mono-updates-now
+      else
+        # Esperar a tener conexión (hasta 10 min); sin internet, nada
+        ${pkgs.networkmanager}/bin/nm-online -q -t 600 >/dev/null 2>&1 || exit 0
+        sleep 5
+      fi
+      pgrep -u "$USER" -f -- "--class mono-updates" >/dev/null && exit 0
+      exec ${pkgs.kitty}/bin/kitty --class "$class" --title "${tr "Actualizaciones" "Updates"}" sh "$script"
     '')
     # Selector de color: clic en cualquier punto de la pantalla, copia #rrggbb
     (pkgs.writeShellScriptBin "mono-pick-color" ''

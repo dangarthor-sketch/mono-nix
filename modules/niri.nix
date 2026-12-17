@@ -50,6 +50,7 @@
     wl-clipboard cliphist   # portapapeles con historial (Super+Ctrl+V)
     wf-recorder slurp       # grabar la pantalla o una zona (mono-record)
     libnotify               # notify-send: avisos de grabaciones, actualizaciones…
+    jq                      # mono-updates.sh: leer flake.lock y la lista de kernels
     mission-center          # monitor del sistema gráfico (cerrar procesos colgados)
     kdePackages.plasma-nm   # ajustes de red avanzados (VPN, IP fija…) en systemsettings
     kdePackages.bluedevil   # ajustes de Bluetooth avanzados en systemsettings

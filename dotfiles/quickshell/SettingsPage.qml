@@ -1810,6 +1810,10 @@ Item {
                         Layout.fillWidth: true
                         spacing: 8
                         Button {
+                            text: Tr.t("Buscar actualizaciones")
+                            onClicked: { Ui.launcherOpen = false; Quickshell.execDetached(["mono-updates-window", "now"]); }
+                        }
+                        Button {
                             text: Tr.t("Actualizar el sistema")
                             onClicked: Jobs.start("update")
                         }
@@ -1828,7 +1832,7 @@ Item {
                             onClicked: { Ui.launcherOpen = false; Niri.action("show-hotkey-overlay"); }
                         }
                     }
-                    Hint { text: Tr.t("Actualizar descarga las versiones nuevas de todo y las aplica (pide la contraseña; puede tardar).") }
+                    Hint { text: Tr.t("Buscar mira si hay versiones nuevas del sistema, del kernel, del repo en GitHub y de Flatpak (también se hace solo al entrar, en el último escritorio). Actualizar las descarga y las aplica (pide la contraseña; puede tardar).") }
                     JobCard {}
 
                     Heading { text: Tr.t("Más opciones") }
