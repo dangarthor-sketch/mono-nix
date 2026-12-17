@@ -22,6 +22,14 @@
 <td><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix: barra de tareas flotante abajo</sub></td>
 </tr>
 <tr>
+<td><img src="screenshots/tools.png" alt="Herramientas de la barra"><br><sub>Herramientas: capturas, grabar la pantalla, selector de color e historial del portapapeles</sub></td>
+<td><img src="screenshots/dock-menu.png" alt="Menú de clic derecho del dock"><br><sub>Clic derecho en el dock: fijar, ordenar, abrir al iniciar, mover a otro escritorio, cerrar</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/appearance.png" alt="Ajustes: Apariencia"><br><sub>Ajustes → Apariencia: fondo, color de acento y tamaños</sub></td>
+<td><img src="screenshots/dock-settings.png" alt="Ajustes: Dock e inicio"><br><sub>Ajustes → Dock e inicio: apps fijadas y apps al iniciar sesión</sub></td>
+</tr>
+<tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Salvapantallas: logo de NixOS girando en 3D"><br><sub>Salvapantallas: el logo de NixOS girando en 3D con <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
 </tr>
 </table>

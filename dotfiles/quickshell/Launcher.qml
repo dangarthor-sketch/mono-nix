@@ -946,7 +946,7 @@ PanelWindow {
                     onClicked: Settings.togglePin(ctx.eid)
                 }
                 CtxItem {
-                    icon: "\u{F0E05}"
+                    icon: "\u{F0342}"
                     text: Settings.isAutostart(ctx.eid) ? Tr.t("No abrir al iniciar sesión") : Tr.t("Abrir al iniciar sesión")
                     onClicked: Settings.toggleAutostart(ctx.eid)
                 }

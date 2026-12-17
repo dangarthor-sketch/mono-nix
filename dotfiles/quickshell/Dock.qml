@@ -366,7 +366,7 @@ PanelWindow {
         anchor.margins.bottom: dock.edge === "top" ? -8 : 0
         anchor.margins.left: dock.edge === "right" ? -8 : 0
         anchor.margins.right: dock.edge === "left" ? -8 : 0
-        implicitWidth: 240
+        implicitWidth: 290
         implicitHeight: menuCol.implicitHeight + 12
         color: "transparent"
 
@@ -419,7 +419,7 @@ PanelWindow {
                 }
                 MenuItem {
                     visible: appMenu.pinId !== ""
-                    icon: "\u{F0E05}"
+                    icon: "\u{F0342}"
                     on: Settings.isAutostart(appMenu.pinId)
                     text: Settings.isAutostart(appMenu.pinId) ? Tr.t("No abrir al iniciar sesión") : Tr.t("Abrir al iniciar sesión")
                     onClicked: { const id = appMenu.pinId; appMenu.run(() => Settings.toggleAutostart(id)); }

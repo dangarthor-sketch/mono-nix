@@ -22,6 +22,14 @@
 <td><img src="screenshots/en/kde.png" alt="KDE Plasma desktop"><br><sub>KDE Plasma 6 session with the Mono Nix theme: floating taskbar at the bottom</sub></td>
 </tr>
 <tr>
+<td><img src="screenshots/en/tools.png" alt="Bar tools"><br><sub>Tools: screenshots, screen recording, color picker and clipboard history</sub></td>
+<td><img src="screenshots/en/dock-menu.png" alt="Dock right-click menu"><br><sub>Right-click on the dock: pin, reorder, open at login, move to another workspace, close</sub></td>
+</tr>
+<tr>
+<td><img src="screenshots/en/appearance.png" alt="Settings: Appearance"><br><sub>Settings → Appearance: wallpaper, accent color and sizes</sub></td>
+<td><img src="screenshots/en/dock-settings.png" alt="Settings: Dock & startup"><br><sub>Settings → Dock & startup: pinned apps and login apps</sub></td>
+</tr>
+<tr>
 <td colspan="2"><img src="screenshots/screensaver.gif" alt="Screensaver: NixOS logo spinning in 3D"><br><sub>Screensaver: the NixOS logo spinning in 3D with <code>fetch</code> (<code>mono-screensaver</code>)</sub></td>
 </tr>
 </table>
