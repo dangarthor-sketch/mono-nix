@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Tareas de mantenimiento sin terminal: aplicar cambios, actualizar el sistema
 // y liberar espacio (scripts/mono-apps.sh con MONO_GUI=1). La contraseña la pide
-// la ventana de polkit; el progreso se ve en Ajustes y en la barra, y al acabar
+// la ventana de polkit (run0); el progreso se ve en Ajustes y en la barra, y al acabar
 // llega un aviso.
 Singleton {
     id: root
@@ -40,7 +40,7 @@ Singleton {
         id: proc
         stdout: SplitParser {
             onRead: data => {
-                const l = data.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, "").trimEnd();
+                const l = data.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, "").replace(/\s+$/, "");
                 if (l === "") return;
                 const a = root.lines.concat([l]);
                 root.lines = a.length > 300 ? a.slice(a.length - 300) : a;

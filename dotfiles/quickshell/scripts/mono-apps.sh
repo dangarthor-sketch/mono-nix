@@ -14,7 +14,7 @@
 #   mono-apps.sh profile-remove NOMBRE
 #
 # Con MONO_GUI=1 (lo pone Quickshell, Jobs.qml) apply/update/gc no esperan a
-# Intro y piden la contraseña con la ventana de polkit (pkexec) en vez de sudo.
+# Intro y piden la contraseña con la ventana de polkit (run0) en vez de sudo.
 #
 # Salida de `list` (separada por tabuladores):
 #   tipo  ruta/id  paquete  nombre  icono  tamaño-propio  tamaño-que-liberaría  quitable  escritorio
@@ -26,10 +26,13 @@
 set -u
 gui=${MONO_GUI:-}
 pause() { [ -n "$gui" ] || { pause; }; }
-# Ejecutar como root: ventana de contraseña (polkit) desde la interfaz, sudo en la terminal
+# Ejecutar como root: ventana de contraseña (polkit) desde la interfaz, sudo en la terminal.
+# run0 (systemd) pide la contraseña con polkit sin necesitar setuid; en NixOS
+# pkexec no es setuid y falla ("pkexec must be setuid root").
 asroot() {
-    if [ -n "$gui" ]; then pkexec "$(command -v env)" PATH="$PATH" HOME=/root "$@"
-    else sudo "$@"; fi
+    if [ -z "$gui" ]; then sudo "$@"
+    elif command -v run0 >/dev/null; then run0 "$(command -v env)" PATH="$PATH" HOME=/root "$@" </dev/null
+    else pkexec "$(command -v env)" PATH="$PATH" HOME=/root "$@"; fi
 }
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix"
 mkdir -p "$cache"
