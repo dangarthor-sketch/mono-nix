@@ -337,6 +337,9 @@ in
         # Esperar a tener conexión (hasta 10 min); sin internet, nada
         ${pkgs.networkmanager}/bin/nm-online -q -t 600 >/dev/null 2>&1 || exit 0
         sleep 5
+        # Sin token de activación: si no, kitty se pone delante y se salta
+        # el open-focused false de la window-rule (no debe quitar el foco)
+        unset XDG_ACTIVATION_TOKEN DESKTOP_STARTUP_ID
       fi
       pgrep -u "$USER" -f -- "--class mono-updates" >/dev/null && exit 0
       exec ${pkgs.kitty}/bin/kitty --class "$class" --title "${tr "Actualizaciones" "Updates"}" sh "$script"
