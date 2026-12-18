@@ -1,8 +1,17 @@
 # Mono Nix fuera del escritorio: GRUB (arranque) y SDDM (inicio de sesión).
 # Los dos comparten el arte de scripts/gen_boot.py (copo de NixOS en cristal).
 # La pantalla de bloqueo se configura en home/kde.nix (kscreenlocker).
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
+  # GRUB no sabe el idioma al arrancar: los textos se eligen al construir,
+  # según i18n.defaultLocale (español si empieza por "es"; si no, inglés).
+  es = lib.hasPrefix "es" config.i18n.defaultLocale;
+  grubText = lib.optionalString (!es) ''
+    substituteInPlace $out/theme.txt \
+      --replace-fail '"elige qué arrancar"' '"choose what to boot"' \
+      --replace-fail '"arranque automático en %d s"' '"booting automatically in %d s"' \
+      --replace-fail '"↑↓ elegir   ·   ⏎ arrancar   ·   e editar   ·   c consola"' '"↑↓ select   ·   ⏎ boot   ·   e edit   ·   c console"'
+  '';
   dot = ../dotfiles;
   jbm = "${pkgs.nerd-fonts.jetbrains-mono}/share/fonts/truetype/NerdFonts/JetBrainsMono";
 
@@ -16,6 +25,8 @@ let
   grubTheme = pkgs.runCommand "grub-theme-mononix" { nativeBuildInputs = [ pkgs.grub2 ]; } ''
     mkdir -p $out
     cp -r ${dot}/grub-theme/* $out/
+    chmod -R u+w $out
+    ${grubText}
     range="0x20-0x7E,0xA0-0x17F,0x2190-0x21FF,0x23CE-0x23CE"
     mk() { grub-mkfont -r "$range" -n "JetBrainsMono-$1" -s $2 -o $out/jbm-$1-$2.pf2 "${jbm}/JetBrainsMonoNerdFontMono-$1.ttf"; }
     mk Regular 16
