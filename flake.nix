@@ -26,9 +26,14 @@
       user = "usuario";   # ← CAMBIA esto por tu nombre de usuario de Linux
 
       # Crea un host: cada dispositivo tiene su carpeta en ./hosts/<nombre>
-      mkHost = hostname: nixpkgs.lib.nixosSystem {
+      # Usuarios añadidos desde Ajustes → Usuarios (los escribe mono-users.sh)
+      extraUsersOf = hostname:
+        let f = ./hosts/${hostname}/users.json;
+        in if builtins.pathExists f then builtins.fromJSON (builtins.readFile f) else [ ];
+
+      mkHost = hostname: let extraUsers = extraUsersOf hostname; in nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = { inherit inputs user hostname; };
+        specialArgs = { inherit inputs user hostname extraUsers; };
         modules = [
           ./hosts/${hostname}/configuration.nix
           home-manager.nixosModules.home-manager
@@ -39,7 +44,9 @@
               backupFileExtension = "hm-backup";
               extraSpecialArgs = { inherit inputs user hostname; };
               sharedModules = [ plasma-manager.homeModules.plasma-manager ];
-              users.${user} = import ./home;
+              # Tú con la config completa; los demás, el mismo escritorio (home/extra-user.nix)
+              users = { ${user} = import ./home; }
+                // builtins.listToAttrs (map (u: { name = u.name; value = import ./home/extra-user.nix u.name; }) extraUsers);
             };
           }
         ];

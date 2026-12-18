@@ -28,6 +28,7 @@ Item {
         { key: "power",   name: Tr.t("Energía"),icon: "󰂄" },
         { key: "apps",    name: Tr.t("Programas"),icon: "󰏗" },
         { key: "storage", name: Tr.t("Almacenamiento"),icon: "󰋊" },
+        { key: "users",   name: Tr.t("Usuarios"),icon: "\u{F0849}" },
         { key: "about",   name: Tr.t("Sistema"),icon: "󱄅" }
     ]
 
@@ -44,6 +45,7 @@ Item {
     Component.onCompleted: takeSection()
 
     readonly property string appsScript: Quickshell.shellPath("scripts/mono-apps.sh")
+    readonly property string usersScript: Quickshell.shellPath("scripts/mono-users.sh")
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
 
@@ -341,6 +343,39 @@ Item {
             Text {
                 visible: parent.text === ""
                 text: sf.placeholder
+                color: Theme.faint
+                font: parent.font
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
+    // Campo de texto (con `password`, oculta lo escrito)
+    component Field: Rectangle {
+        id: fd
+        property alias text: fdInput.text
+        property string placeholder
+        property bool password: false
+        signal accepted()
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 8
+        color: Theme.surface
+        border.color: fdInput.activeFocus ? Theme.nixDark : Theme.line
+        TextInput {
+            id: fdInput
+            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+            verticalAlignment: TextInput.AlignVCenter
+            color: Theme.fg
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize + 2
+            echoMode: fd.password ? TextInput.Password : TextInput.Normal
+            clip: true
+            Keys.onReturnPressed: fd.accepted()
+            Keys.onEnterPressed: fd.accepted()
+            Text {
+                visible: parent.text === ""
+                text: fd.placeholder
                 color: Theme.faint
                 font: parent.font
                 anchors.verticalCenter: parent.verticalCenter
@@ -1752,6 +1787,333 @@ Item {
                     }
                     Hint { text: Tr.t("Limpiar borra las versiones de hace más de 7 días (pide la contraseña). La actual y las recientes se quedan.") }
                     JobCard { kinds: ["gc"] }
+                }
+
+                // ════════ Usuarios ════════
+                ColumnLayout {
+                    id: users
+                    visible: page.section === "users"
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    readonly property string me: Quickshell.env("USER") || ""
+                    property var list: []         // [{ name, full, admin, managed, main, state }]
+                    property var pending: []      // ["add ana", "admin ana 1", "remove ana files"]
+                    property bool canEdit: false  // el repo es tuyo: puedes añadir y quitar
+                    property string open: ""      // usuario desplegado
+                    property string mode: ""      // "passwd" o "remove" dentro del desplegado
+                    property bool adding: false
+                    property string message: ""
+                    property bool okMsg: false
+
+                    readonly property bool want: visible && page.active
+                    onWantChanged: if (want) reload()
+                    function reload() {
+                        if (!uList.running) uList.running = true;
+                        uPend.running = true;
+                        uCan.running = true;
+                        Shared.refresh();
+                    }
+                    function say(t, ok) { message = t; okMsg = ok === true; }
+
+                    // Ejecuta mono-users.sh; `input` (contraseña) va por stdin
+                    function run(args, input, okText) {
+                        if (uAct.running) return;
+                        uAct.input = input || "";
+                        uAct.okText = okText || "";
+                        uAct.command = ["sh", page.usersScript].concat(args);
+                        uAct.running = true;
+                    }
+                    // "Ana López" → "ana"; "José Mª" → "jose"
+                    function suggest(full) {
+                        const w = full.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+                                      .replace(/[^a-z0-9 _-]/g, "").split(/\s+/).filter(x => x);
+                        let n = (w[0] || "").replace(/^[^a-z_]+/, "");
+                        return n.slice(0, 32);
+                    }
+                    function describe(p) {
+                        const f = p.split(" ");
+                        if (f[0] === "add") return Tr.t("Crear la cuenta de %1").arg(f[1]);
+                        if (f[0] === "admin") return (f[2] === "1" ? Tr.t("Hacer administrador a %1") : Tr.t("Quitar los permisos de administrador a %1")).arg(f[1]);
+                        if (f[0] === "remove") return (f[2] === "files" ? Tr.t("Eliminar a %1 y sus archivos") : Tr.t("Eliminar a %1 (sus archivos se quedan en /home/%1)")).arg(f[1]);
+                        return p;
+                    }
+
+                    Process {
+                        id: uList
+                        command: ["sh", page.usersScript, "list"]
+                        stdout: StdioCollector {
+                            onStreamFinished: users.list = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
+                                const f = l.split("\t");
+                                return { name: f[0], full: f[1], admin: f[2] === "1", managed: f[3] === "1", main: f[4] === "1", state: f[5] };
+                            })
+                        }
+                    }
+                    Process {
+                        id: uPend
+                        command: ["sh", page.usersScript, "pending"]
+                        stdout: StdioCollector { onStreamFinished: users.pending = text.split("\n").filter(x => x !== "") }
+                    }
+                    Process {
+                        id: uCan
+                        command: ["sh", page.usersScript, "can"]
+                        stdout: StdioCollector { onStreamFinished: users.canEdit = text.trim() === "yes" }
+                    }
+                    Process {
+                        id: uAct
+                        property string input: ""
+                        property string okText: ""
+                        stdinEnabled: true
+                        onStarted: { write(input + "\n"); input = ""; }
+                        stdout: StdioCollector {
+                            onStreamFinished: {
+                                const t = text.trim();
+                                if (t.startsWith("ERROR")) users.say(t.replace(/^ERROR\s*/, ""), false);
+                                else { users.say(uAct.okText, true); users.mode = ""; }
+                                users.reload();
+                            }
+                        }
+                    }
+                    Connections { target: Jobs; function onFinished() { users.reload(); } }
+
+                    Hint { text: Tr.t("Cada persona con su cuenta: sus archivos, su escritorio y sus ajustes. Los administradores pueden instalar, actualizar y cambiar el sistema.") }
+
+                    // Cambios por aplicar
+                    Rectangle {
+                        visible: users.pending.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: uPendCol.implicitHeight + 20
+                        radius: 10
+                        color: "#14" + String(Theme.nix).slice(1)
+                        border.color: Theme.nixDark
+                        ColumnLayout {
+                            id: uPendCol
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                            spacing: 6
+                            Repeater {
+                                model: users.pending
+                                delegate: Label {
+                                    required property string modelData
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    text: "• " + users.describe(modelData)
+                                }
+                            }
+                            Hint { text: Tr.t("Al aplicar se reconstruye el sistema (pide la contraseña y tarda un poco). Hasta entonces las cuentas nuevas no pueden entrar.") }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Button { text: Tr.t("Aplicar cambios"); onClicked: Jobs.start("apply") }
+                                Button { text: Tr.t("Descartar"); confirm: true; onClicked: users.run(["discard"], "", "") }
+                            }
+                        }
+                    }
+                    JobCard { kinds: ["apply"] }
+                    Hint { visible: users.message !== ""; text: users.message; color: users.okMsg ? Theme.nix : Theme.red }
+
+                    Repeater {
+                        model: users.list
+                        delegate: Rectangle {
+                            id: uRow
+                            required property var modelData
+                            readonly property var u: modelData
+                            readonly property bool isMe: u.name === users.me
+                            readonly property bool expanded: users.open === u.name
+                            Layout.fillWidth: true
+                            implicitHeight: uCol.implicitHeight + 12
+                            radius: 8
+                            color: expanded ? Theme.surface : uMa.containsMouse ? "#121212" : "transparent"
+                            border.color: expanded ? Theme.line : "transparent"
+                            MouseArea {
+                                id: uMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { users.open = uRow.expanded ? "" : uRow.u.name; users.mode = ""; users.message = ""; }
+                            }
+                            ColumnLayout {
+                                id: uCol
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 8; rightMargin: 8 }
+                                spacing: 6
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Rectangle {
+                                        implicitWidth: 30; implicitHeight: 30; radius: 15
+                                        color: uRow.isMe ? Theme.nixDark : Theme.faint
+                                        Label { anchors.centerIn: parent; text: uRow.u.full.charAt(0).toUpperCase(); font.bold: true }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Label {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                            text: uRow.u.full + (uRow.isMe ? "  " + Tr.t("(tú)") : "")
+                                            color: uRow.u.state === "remove" ? Theme.dim : Theme.fg
+                                            font.strikeout: uRow.u.state === "remove"
+                                        }
+                                        Hint {
+                                            text: uRow.u.name + " · " + (uRow.u.admin ? Tr.t("Administrador") : Tr.t("Usuario estándar"))
+                                                + (uRow.u.state === "new" ? " · " + Tr.t("se creará al aplicar") : "")
+                                                + (uRow.u.state === "remove" ? " · " + Tr.t("se eliminará al aplicar") : "")
+                                        }
+                                    }
+                                    Label { text: uRow.expanded ? "󰅃" : "󰅀"; color: Theme.faint }
+                                }
+
+                                ColumnLayout {
+                                    visible: uRow.expanded
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 40
+                                    spacing: 6
+                                    Hint {
+                                        visible: !uRow.u.managed
+                                        text: uRow.u.main ? Tr.t("Cuenta principal: la define la configuración del repo.")
+                                                          : Tr.t("Esta cuenta no se creó desde aquí: solo puedes cambiarle la contraseña.")
+                                    }
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Button {
+                                            visible: uRow.u.state !== "remove"
+                                            text: Tr.t("Cambiar contraseña")
+                                            onClicked: users.mode = users.mode === "passwd" ? "" : "passwd"
+                                        }
+                                        Button {
+                                            visible: users.canEdit && uRow.u.managed && !uRow.isMe && uRow.u.state !== "remove"
+                                            text: uRow.u.admin ? Tr.t("Quitar administrador") : Tr.t("Hacer administrador")
+                                            onClicked: users.run(["admin", uRow.u.name, uRow.u.admin ? "0" : "1"], "", Tr.t("Hecho. Pulsa «Aplicar cambios» para que cuente."))
+                                        }
+                                        Button {
+                                            visible: users.canEdit && uRow.u.managed && !uRow.isMe && uRow.u.state !== "remove"
+                                            text: Tr.t("Eliminar usuario")
+                                            onClicked: users.mode = users.mode === "remove" ? "" : "remove"
+                                        }
+                                    }
+                                    // Contraseña nueva
+                                    ColumnLayout {
+                                        visible: users.mode === "passwd"
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        onVisibleChanged: { pw1.text = ""; pw2.text = ""; }
+                                        Field { id: pw1; password: true; placeholder: Tr.t("Contraseña nueva") }
+                                        Field { id: pw2; password: true; placeholder: Tr.t("Repítela"); onAccepted: pwSave.clicked() }
+                                        RowLayout {
+                                            Button {
+                                                id: pwSave
+                                                text: Tr.t("Guardar")
+                                                onClicked: {
+                                                    if (pw1.text === "") return users.say(Tr.t("Escribe la contraseña nueva."), false);
+                                                    if (pw1.text !== pw2.text) return users.say(Tr.t("Las dos contraseñas no coinciden."), false);
+                                                    users.run(["passwd", uRow.u.name], pw1.text, Tr.t("Contraseña cambiada."));
+                                                }
+                                            }
+                                            Hint { text: uRow.u.state === "new" ? Tr.t("Se pondrá al aplicar.") : Tr.t("Pide la contraseña de un administrador.") }
+                                        }
+                                    }
+                                    // Eliminar: con o sin sus archivos
+                                    ColumnLayout {
+                                        visible: users.mode === "remove"
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        Hint { text: Tr.t("Su cuenta desaparece al aplicar. Puedes conservar sus archivos (quedan en /home/%1) o borrarlos para siempre.").arg(uRow.u.name) }
+                                        Flow {
+                                            Layout.fillWidth: true
+                                            spacing: 8
+                                            Button {
+                                                text: Tr.t("Eliminar y conservar archivos")
+                                                onClicked: users.run(["remove", uRow.u.name, "keep"], "", Tr.t("Pulsa «Aplicar cambios» para terminar."))
+                                            }
+                                            Button {
+                                                text: Tr.t("Eliminar con sus archivos")
+                                                confirm: true
+                                                onClicked: users.run(["remove", uRow.u.name, "files"], "", Tr.t("Pulsa «Aplicar cambios» para terminar."))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Añadir
+                    Button {
+                        visible: users.canEdit && !users.adding
+                        text: "󰀔  " + Tr.t("Añadir usuario")
+                        onClicked: { users.adding = true; users.message = ""; }
+                    }
+                    Hint {
+                        visible: !users.canEdit
+                        text: Tr.t("Para añadir o quitar usuarios entra con la cuenta principal (la dueña de la configuración del sistema).")
+                    }
+                    Rectangle {
+                        visible: users.adding
+                        Layout.fillWidth: true
+                        implicitHeight: addCol.implicitHeight + 24
+                        radius: 10
+                        color: Theme.surface
+                        border.color: Theme.line
+                        onVisibleChanged: if (visible) { addFull.text = ""; addName.text = ""; addPw1.text = ""; addPw2.text = ""; addAdmin.checked = false; addName.touched = false; }
+                        ColumnLayout {
+                            id: addCol
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                            spacing: 8
+                            Label { text: Tr.t("Nuevo usuario"); font.bold: true }
+                            Field {
+                                id: addFull
+                                placeholder: Tr.t("Nombre completo (p. ej. Ana López)")
+                                onTextChanged: if (!addName.touched) addName.text = users.suggest(text)
+                            }
+                            Field {
+                                id: addName
+                                property bool touched: false
+                                placeholder: Tr.t("Nombre de usuario (para entrar)")
+                                onTextChanged: if (text !== users.suggest(addFull.text)) touched = true
+                            }
+                            Field { id: addPw1; password: true; placeholder: Tr.t("Contraseña") }
+                            Field { id: addPw2; password: true; placeholder: Tr.t("Repite la contraseña") }
+                            Toggle {
+                                id: addAdmin
+                                text: Tr.t("Administrador")
+                                sub: Tr.t("Podrá instalar programas, actualizar y cambiar el sistema con su contraseña.")
+                                checked: false
+                                onToggled: checked = !checked
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Button {
+                                    text: Tr.t("Crear")
+                                    onClicked: {
+                                        const n = addName.text.trim();
+                                        if (addFull.text.trim() === "" || n === "") return users.say(Tr.t("Escribe el nombre completo y el de usuario."), false);
+                                        if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(n)) return users.say(Tr.t("El nombre de usuario solo puede llevar minúsculas, números, - y _ (sin espacios ni tildes)."), false);
+                                        if (addPw1.text === "") return users.say(Tr.t("Ponle una contraseña."), false);
+                                        if (addPw1.text !== addPw2.text) return users.say(Tr.t("Las dos contraseñas no coinciden."), false);
+                                        users.run(["add", n, addFull.text.trim(), addAdmin.checked ? "1" : "0"], addPw1.text,
+                                                  Tr.t("Usuario añadido. Pulsa «Aplicar cambios» para crearlo."));
+                                        users.adding = false;
+                                    }
+                                }
+                                Button { text: Tr.t("Cancelar"); onClicked: users.adding = false }
+                            }
+                        }
+                    }
+
+                    // Programas compartidos
+                    Heading { text: Tr.t("Programas compartidos") }
+                    Toggle {
+                        text: Tr.t("Dejar que los demás usen mis programas")
+                        sub: Tr.t("Lo que instales solo para ti (Flatpak de usuario, nix profile, AppImage…) aparece en el lanzador de los demás en «De otros usuarios». Para abrirlo tienen que escribir tu contraseña, y se abre con tu cuenta: con tus archivos y tus ajustes.")
+                        checked: Settings.s.shareApps
+                        onToggled: { Settings.s.shareApps = !Settings.s.shareApps; Settings.save(); Shared.publish(); }
+                    }
+                    Hint {
+                        text: Shared.apps.length === 0 ? Tr.t("Ahora mismo nadie más comparte programas contigo.")
+                            : Tr.t("Compartidos contigo: %1").arg(Shared.apps.map(a => a.name + " (" + a.owner + ")").join(", "))
+                    }
+                    Hint { text: Tr.t("Lo instalado para todo el sistema (Discover, tu configuración) ya lo pueden usar todos sin contraseña.") }
                 }
 
                 // ════════ Sistema ════════

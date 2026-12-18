@@ -174,6 +174,7 @@ Singleton {
 
     function iconFor(entry, appId) {
         const name = entry && entry.icon ? entry.icon : appId;
+        if (name && name.startsWith("/")) return "file://" + name;
         return Quickshell.iconPath(name || "", "application-x-executable");
     }
 }

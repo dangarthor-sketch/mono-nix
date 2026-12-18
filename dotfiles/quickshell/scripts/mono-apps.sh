@@ -25,7 +25,7 @@
 
 set -u
 gui=${MONO_GUI:-}
-pause() { [ -n "$gui" ] || { pause; }; }
+pause() { [ -n "$gui" ] || { printf '\nIntro para cerrar…'; read -r _; }; }
 # Ejecutar como root: ventana de contraseña (polkit) desde la interfaz, sudo en la terminal.
 # run0 (systemd) pide la contraseña con polkit sin necesitar setuid; en NixOS
 # pkexec no es setuid y falla ("pkexec must be setuid root").
@@ -240,8 +240,11 @@ case "${1:-}" in
         r=$(repo)
         [ -n "$r" ] || { echo "No encuentro el flake de este equipo ($host)."; exit 1; }
         echo "Aplicando $r#$host (te pedirá la contraseña)…"; echo
-        if asroot nixos-rebuild switch --flake "$r#$host"; then
-            rm -f "$cache/pending" "$cache/apps.key"; rm -rf "$undo_dir"
+        # Tras reconstruir, lo pendiente de Ajustes → Usuarios (contraseñas de
+        # los usuarios nuevos, carpetas a borrar) en la misma ventana de contraseña
+        if asroot sh -c 'nixos-rebuild switch --flake "$1" && { [ ! -d "$2" ] || sh "$3" root-post "$2"; }' \
+            sh "$r#$host" "$cache/users" "$(dirname "$0")/mono-users.sh"; then
+            rm -f "$cache/pending" "$cache/apps.key"; rm -rf "$undo_dir" "$cache/users"
             echo; echo "Listo. Ya puedes cerrar esta ventana."
         else
             echo; echo "Algo falló: mira el mensaje de arriba. Puedes deshacer desde Ajustes → Programas."

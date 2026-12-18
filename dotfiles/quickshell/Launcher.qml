@@ -108,6 +108,7 @@ PanelWindow {
         { key: "edu",   name: Tr.t("Educación"), icon: "\u{F0474}", cats: ["Education", "Science"] },
         { key: "util",  name: Tr.t("Utilidades"), icon: "\u{F05B7}", cats: ["Utility", "Accessibility"] },
         { key: "sys",   name: Tr.t("Sistema"), icon: "\u{F0493}", cats: ["System", "Settings"] },
+        { key: "shared", name: Tr.t("De otros usuarios"), icon: "\u{F0849}", cats: [] },
         { key: "other", name: Tr.t("Otras"), icon: "\u{F01D8}", cats: [] }
     ]
 
@@ -139,7 +140,7 @@ PanelWindow {
 
     // Solo las categorías que tienen apps
     readonly property var categories: categoryDefs.filter(d =>
-        d.key === "fav" || d.key === "all" || (byCategory[d.key] || []).length > 0)
+        d.key === "fav" || d.key === "all" || (d.key === "shared" ? Shared.apps.length > 0 : (byCategory[d.key] || []).length > 0))
 
     property string category: "fav"
     readonly property string query: search.text.trim().toLowerCase()
@@ -148,7 +149,7 @@ PanelWindow {
     readonly property var results: {
         if (query !== "") {
             const scored = [];
-            for (const e of allApps) {
+            for (const e of allApps.concat(Shared.apps)) {
                 const name = e.name.toLowerCase();
                 let s = -1;
                 if (name.startsWith(query)) s = 0;
@@ -164,6 +165,7 @@ PanelWindow {
         }
         if (category === "fav") return favorites;
         if (category === "all") return allApps;
+        if (category === "shared") return Shared.apps;
         return byCategory[category] || [];
     }
 
@@ -171,7 +173,7 @@ PanelWindow {
 
     // Menú de clic derecho sobre una app: abrir, fijar en el dock, abrir al iniciar
     function openCtx(e, item, mx, my) {
-        if (!e) return;
+        if (!e || e.shared) return;
         const p = item.mapToItem(null, mx, my);
         ctx.entry = e;
         ctx.x = Math.min(p.x, menu.width - ctx.width - 8);
@@ -180,6 +182,8 @@ PanelWindow {
 
     function launch(e) {
         if (!e) return;
+        // De otro usuario: primero su contraseña (cuadro de abajo)
+        if (e.shared) { Shared.error = ""; sharedAsk.app = e; return; }
         Ui.launcherOpen = false;
         Settings.addRecent(e.id);
         e.execute();
@@ -627,6 +631,14 @@ PanelWindow {
                                 IconImage {
                                     implicitSize: 32
                                     source: Ui.iconFor(lrow.modelData, "")
+                                    Text {
+                                        visible: lrow.modelData.shared === true
+                                        anchors { right: parent.right; bottom: parent.bottom; margins: -3 }
+                                        text: "\u{F033E}"
+                                        color: Theme.nix
+                                        font.family: Theme.font
+                                        font.pixelSize: 13
+                                    }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -649,6 +661,76 @@ PanelWindow {
                                         elide: Text.ElideRight
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // Contraseña del dueño para abrir un programa de otro usuario
+                    Rectangle {
+                        id: sharedAsk
+                        property var app: null
+                        visible: app !== null
+                        z: 10
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+                        height: askCol.implicitHeight + 24
+                        radius: 12
+                        color: Theme.surface
+                        border.color: Theme.nixDark
+                        onVisibleChanged: { askInput.text = ""; if (visible) askInput.forceActiveFocus(); else search.forceActiveFocus(); }
+                        Connections {
+                            target: Shared
+                            function onLaunched() { sharedAsk.app = null; Ui.launcherOpen = false; }
+                            function onErrorChanged() { if (Shared.error !== "") { askInput.text = ""; askInput.forceActiveFocus(); } }
+                        }
+                        Connections { target: Ui; function onLauncherOpenChanged() { sharedAsk.app = null; if (Ui.launcherOpen) Shared.refresh(); } }
+                        ColumnLayout {
+                            id: askCol
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                            spacing: 8
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: sharedAsk.app ? Tr.t("«%1» es de %2. Escribe su contraseña para abrirlo con su cuenta.")
+                                                        .arg(sharedAsk.app.name).arg(sharedAsk.app.ownerName) : ""
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSize + 1
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 34
+                                radius: 8
+                                color: Theme.bg
+                                border.color: askInput.activeFocus ? Theme.nix : Theme.line
+                                TextInput {
+                                    id: askInput
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSize + 2
+                                    echoMode: TextInput.Password
+                                    enabled: !Shared.busy
+                                    Keys.onReturnPressed: if (text !== "" && sharedAsk.app) Shared.run(sharedAsk.app, text)
+                                    Keys.onEnterPressed: if (text !== "" && sharedAsk.app) Shared.run(sharedAsk.app, text)
+                                    Keys.onEscapePressed: sharedAsk.app = null
+                                    Text {
+                                        visible: parent.text === ""
+                                        text: Shared.busy ? Tr.t("Comprobando…")
+                                            : sharedAsk.app ? Tr.t("Contraseña de %1 (Intro para abrir, Esc para cancelar)").arg(sharedAsk.app.owner) : ""
+                                        color: Theme.faint
+                                        font: parent.font
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                            }
+                            Text {
+                                visible: Shared.error !== ""
+                                Layout.fillWidth: true
+                                text: Shared.error.charAt(0).toUpperCase() + Shared.error.slice(1)
+                                color: Theme.red
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSize
                             }
                         }
                     }

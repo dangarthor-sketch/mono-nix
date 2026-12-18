@@ -56,6 +56,8 @@ Singleton {
             property int idleMinutes: 15
             // Idioma de la interfaz: "auto", "es" o "en" (ver Tr.qml)
             property string uiLang: "auto"
+            // Ajustes → Usuarios: que los demás vean mis programas (con mi contraseña)
+            property bool shareApps: true
             // Barra y reloj
             property bool clock24: true
             property bool clockSeconds: false
