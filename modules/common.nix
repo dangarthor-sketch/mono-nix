@@ -129,7 +129,7 @@
     kitty           # terminal
     spotify
     obsidian        # notas
-    vscode
+    # VS Code: lo instala home-manager (home/vscode.nix), versión FHS
     vesktop         # Discord
     wl-clipboard    # copiar/pegar desde terminal en Wayland (wl-copy / wl-paste)
 

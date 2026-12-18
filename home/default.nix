@@ -4,6 +4,7 @@
     ./shell.nix
     ./kde.nix
     ./niri.nix
+    ./vscode.nix
   ];
 
   home.username = user;
