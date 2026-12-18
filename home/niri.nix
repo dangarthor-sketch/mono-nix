@@ -143,10 +143,19 @@ in
         match is-active=false
         opacity 0.88
     }
-    // Dolphin, Ajustes, Kate, Obsidian y VS Code al 92 % aun estando activas
+    // Dolphin, Ajustes, Kate y Obsidian al 92 % aun estando activas
     window-rule {
-        match is-active=true app-id=r#"^(org\.kde\.dolphin|systemsettings|org\.kde\.kate|obsidian|code|Code)$"#
+        match is-active=true app-id=r#"^(org\.kde\.dolphin|systemsettings|org\.kde\.kate|obsidian)$"#
         opacity 0.92
+    }
+    // VS Code casi opaco: 97 % activo, 95 % inactivo
+    window-rule {
+        match is-active=true app-id=r#"^(code|Code)$"#
+        opacity 0.97
+    }
+    window-rule {
+        match is-active=false app-id=r#"^(code|Code)$"#
+        opacity 0.95
     }
     // Salvapantallas (mono-screensaver): pantalla completa y opaco
     window-rule {

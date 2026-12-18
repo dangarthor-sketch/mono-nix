@@ -300,18 +300,28 @@ in
         };
       };
 
-      # Dolphin, Ajustes, Kate, Obsidian y VS Code al 92 % aun estando activas
+      # Dolphin, Ajustes, Kate y Obsidian al 92 % aun estando activas; VS Code al 97 %
       kwinrulesrc = {
         General = {
-          count = 2;
-          rules = "mononix-opacity,mononix-updates";
-          Order = "mononix-opacity,mononix-updates";   # KWin 6.8 lee la lista de aquí
+          count = 3;
+          rules = "mononix-opacity,mononix-vscode,mononix-updates";
+          Order = "mononix-opacity,mononix-vscode,mononix-updates";   # KWin 6.8 lee la lista de aquí
         };
         mononix-opacity = {
           Description = "Mono Nix: transparencia activa";
           opacityactive = 92;
           opacityactiverule = 2;
-          wmclass = "dolphin|systemsettings|kate|obsidian|code";
+          wmclass = "dolphin|systemsettings|kate|obsidian";
+          wmclasscomplete = false;
+          wmclassmatch = 3;
+        };
+        mononix-vscode = {
+          Description = "Mono Nix: VS Code casi opaco";
+          opacityactive = 97;
+          opacityactiverule = 2;
+          opacityinactive = 95;
+          opacityinactiverule = 2;
+          wmclass = "^code$";
           wmclasscomplete = false;
           wmclassmatch = 3;
         };
