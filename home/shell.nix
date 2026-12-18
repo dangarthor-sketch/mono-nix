@@ -3,17 +3,17 @@ let
   dot = ../dotfiles;
 in
 {
-  # ── Editor predeterminado: vim ───────────────────────────
+  # ── Editor predeterminado: VS Code ───────────────────────
   home.sessionVariables = {
-    EDITOR = "vim";
-    VISUAL = "vim";
-    SUDO_EDITOR = "vim";
+    EDITOR = "code --wait";
+    VISUAL = "code --wait";
+    SUDO_EDITOR = "code --wait";
   };
   # también para las apps lanzadas desde el escritorio
   systemd.user.sessionVariables = {
-    EDITOR = "vim";
-    VISUAL = "vim";
-    SUDO_EDITOR = "vim";
+    EDITOR = "code --wait";
+    VISUAL = "code --wait";
+    SUDO_EDITOR = "code --wait";
   };
 
   # ── bash ─────────────────────────────────────────────────
@@ -50,13 +50,13 @@ in
   xdg.configFile."fastfetch/config.jsonc".source = "${dot}/fastfetch/config.jsonc";
 
   # ── Asociaciones de archivos ─────────────────────────────
-  # Los archivos de texto se abren con Kate al hacer doble clic (vim sigue
-  # siendo el editor de la terminal: $EDITOR, git, sudoedit…).
+  # Los archivos de texto se abren con VS Code al hacer doble clic. Para usar
+  # vim en su lugar, pon "vim" arriba y "vim.desktop" aquí.
   xdg.mimeApps = {
     enable = true;
     defaultApplications =
       let
-        editor = "org.kde.kate.desktop";
+        editor = "code.desktop";
         firefox = "firefox.desktop";
         textTypes = [
           "text/plain" "text/markdown" "text/x-markdown" "text/x-log" "text/x-readme"

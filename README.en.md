@@ -224,7 +224,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | kitty | terminal (default) |
 | Firefox | web browser |
 | Dolphin · Ark · Filelight | files · archives · disk usage |
-| Kate · vim · neovim · VS Code | editors (Kate opens text files; vim is the terminal editor) |
+| VS Code · vim · neovim · Kate | editors (VS Code is the default; vim is installed too, see the [wiki](https://github.com/dangarthor-sketch/mono-nix/wiki/Getting-started#text-editor)) |
 | Obsidian | notes |
 | WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | [ArtCraft](https://github.com/storytold) office apps: documents, spreadsheets, slides, PDF and page layout (alpha; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | video and music |

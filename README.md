@@ -215,7 +215,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | kitty | terminal (predeterminada) |
 | Firefox | navegador |
 | Dolphin · Ark · Filelight | archivos · comprimidos · ver qué ocupa espacio |
-| Kate · vim · neovim · VS Code | editores (Kate abre los archivos de texto; vim es el de la terminal) |
+| VS Code · vim · neovim · Kate | editores (VS Code es el predeterminado; vim también está instalado, ver la [wiki](https://github.com/dangarthor-sketch/mono-nix/wiki/Primeros-pasos#editor-de-texto)) |
 | Obsidian | notas |
 | WordCraft · GridCraft · DeckCraft · PdfCraft · DesignCraft | ofimática [ArtCraft](https://github.com/storytold): textos, hojas de cálculo, presentaciones, PDF y maquetación (en alfa; `modules/artcraft.nix`) |
 | VLC · mpv · Spotify | vídeo y música |
