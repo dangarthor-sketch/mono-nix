@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Mono Nix
+Description=Mono Nix: cristal oscuro y azul Nix, a juego con el tema de GRUB
+Type=sddm-theme
+Version=1.0
+Author=Mono Nix
+License=MIT
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

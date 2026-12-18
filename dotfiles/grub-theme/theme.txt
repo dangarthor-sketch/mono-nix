@@ -1,27 +1,36 @@
 # Mono Nix — tema de GRUB
-# Las fuentes .pf2 (JetBrains Mono) se generan al construir: ver modules/boot-theme.nix
+# El fondo (con la tarjeta de cristal ya pintada) y las piezas salen de
+# scripts/gen_boot.py; las fuentes .pf2 (JetBrains Mono) se generan al
+# construir: ver modules/boot-theme.nix. Pantalla fija a 1920x1080 (gfxmodeEfi),
+# así que las posiciones son en píxeles y casan con la tarjeta del fondo:
+#   tarjeta  x=150 y=190  760x700
 
 title-text: ""
 desktop-image: "background.png"
 desktop-image-scale-method: "stretch"
-desktop-color: "#0a0a0a"
+desktop-color: "#08090b"
 terminal-font: "JetBrainsMono-Regular Regular 20"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
 
-# ── cabecera ─────────────────────────────────────────────
+# ── cabecera (el copo de 64 px está en el fondo, en x=198 y=234) ──
 + label {
-    left = 8%
-    top = 13%
-    width = 50%
-    height = 48
-    text = "nixos"
+    left = 282
+    top = 232
+    width = 560
+    height = 44
+    text = "NixOS"
     font = "JetBrainsMono-ExtraBold Regular 40"
-    color = "#ebebeb"
+    color = "#f2f2f2"
 }
 + label {
-    left = 8%
-    top = 13%+56
-    width = 50%
-    height = 24
+    left = 284
+    top = 280
+    width = 560
+    height = 22
     text = "elige qué arrancar"
     font = "JetBrainsMono-Regular Regular 16"
     color = "#7ebae4"
@@ -29,56 +38,57 @@ terminal-font: "JetBrainsMono-Regular Regular 20"
 
 # ── menú ─────────────────────────────────────────────────
 + boot_menu {
-    left = 8%
-    top = 24%
-    width = 40%
-    height = 34%
+    left = 182
+    top = 370
+    width = 696
+    height = 416
     item_font = "JetBrainsMono-Regular Regular 20"
-    selected_item_font = "JetBrainsMono-ExtraBold Regular 20"
-    item_color = "#8c8c8c"
-    selected_item_color = "#0a0a0a"
-    item_height = 40
-    item_padding = 14
-    item_spacing = 6
-    icon_width = 0
-    icon_height = 0
-    item_icon_space = 0
+    selected_item_font = "JetBrainsMono-Bold Bold 20"
+    item_color = "#9a9a9a"
+    selected_item_color = "#ffffff"
+    item_height = 24
+    item_padding = 0
+    item_spacing = 32
+    icon_width = 28
+    icon_height = 28
+    item_icon_space = 18
     selected_item_pixmap_style = "select_*.png"
-    scrollbar = false
+    scrollbar = true
+    scrollbar_width = 4
+    scrollbar_thumb = "thumb_*.png"
+    scrollbar_frame = "scroll_*.png"
 }
 
 # ── cuenta atrás ─────────────────────────────────────────
 + progress_bar {
     id = "__timeout__"
-    left = 8%
-    top = 60%
-    width = 40%
-    height = 2
-    bg_color = "#2a2a2a"
-    fg_color = "#7ebae4"
-    border_color = "#2a2a2a"
+    left = 198
+    top = 794
+    width = 664
+    height = 28
     bar_style = "progress_bg_*.png"
     highlight_style = "progress_hl_*.png"
     show_text = false
 }
 + label {
     id = "__timeout__"
-    left = 8%
-    top = 60%+12
-    width = 40%
-    height = 24
+    left = 198
+    top = 824
+    width = 664
+    height = 22
     text = "arranque automático en %d s"
     font = "JetBrainsMono-Regular Regular 16"
-    color = "#8c8c8c"
+    color = "#6e6e6e"
 }
 
 # ── ayuda ────────────────────────────────────────────────
 + label {
-    left = 8%
-    top = 100%-56
-    width = 84%
-    height = 24
-    text = "↑↓ elegir   ⏎ arrancar   e editar   c consola"
+    left = 150
+    top = 100%-64
+    width = 760
+    height = 22
+    align = "center"
+    text = "↑↓ elegir   ·   ⏎ arrancar   ·   e editar   ·   c consola"
     font = "JetBrainsMono-Regular Regular 16"
     color = "#5a5a5a"
 }

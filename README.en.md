@@ -61,7 +61,7 @@ In B and C the flake **fully replaces** your `/etc/nixos/configuration.nix` (it 
 flake.nix                    inputs (pinned nixpkgs, home-manager, plasma-manager, fetch), user and hosts
 modules/common.nix           packages, locale, audio, user, Nix, fonts…
 modules/niri.nix             niri + Quickshell session and the services the bar uses
-modules/boot-theme.nix       GRUB with the Mono Nix theme and SDDM background/font
+modules/boot-theme.nix       GRUB and SDDM with the Mono Nix theme (dotfiles/grub-theme, dotfiles/sddm-theme)
 modules/gpu.nix              GPU drivers: AMD, Intel, NVIDIA or hybrid PRIME (mono.gpu.driver)
 hosts/escritorio/            machine configuration + hardware-configuration.nix (placeholder)
 home/                        home-manager: shell, niri, KDE
@@ -273,6 +273,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 ```sh
 python3 scripts/gen_wave.py            # wallpaper → copy to dotfiles/wallpapers/
 python3 scripts/gen_contours.py        # contour-lines wallpaper (writes to dotfiles/wallpapers/)
-python3 scripts/gen_lock.py            # lock/SDDM background and GRUB images (writes to dotfiles/)
+python3 scripts/gen_lock.py            # lock screen background (writes to dotfiles/)
+python3 scripts/gen_boot.py            # GRUB and SDDM art: NixOS snowflake background, pieces and icons
 python3 scripts/gen_panel_theme.py 14  # Plasma panel radius (writes to dotfiles/plasma-theme/)
 ```

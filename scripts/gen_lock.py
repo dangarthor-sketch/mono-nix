@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fondos de arranque/bloqueo de Mono Nix (misma ola que gen_wave.py).
 
-  wave-lock-3840x2160.png  pantalla de bloqueo y SDDM: la cresta brilla en azul Nix
-  grub-theme/background.png  1920x1080 para GRUB (cresta azul más tenue)
+  wave-lock-3840x2160.png  pantalla de bloqueo: la cresta brilla en azul Nix
+(GRUB y SDDM tienen su propio arte: scripts/gen_boot.py)
 
 Uso: python3 scripts/gen_lock.py   (escribe directamente en dotfiles/)
 """
@@ -42,24 +42,4 @@ def wave(W, H, glow, seed=7):
 
 
 wave(3840, 2160, 1.0).save(f"{DOT}/wallpapers/wave-lock-3840x2160.png", optimize=True)
-os.makedirs(f"{DOT}/grub-theme", exist_ok=True)
-wave(1920, 1080, 0.6).save(f"{DOT}/grub-theme/background.png", optimize=True)
-
-
-# ── piezas de la selección del menú de GRUB (estilo 9-slice) ──────────
-# Barra blanca (#ebebeb) con un borde izquierdo azul Nix de 4 px.
-def solid(w, h, rgba, name):
-    Image.new("RGBA", (w, h), rgba).save(f"{DOT}/grub-theme/{name}", optimize=True)
-
-
-WHITE, BLUE = (235, 235, 235, 255), (126, 186, 228, 255)
-H = 40
-solid(4, H, BLUE, "select_w.png")
-solid(1, H, WHITE, "select_c.png")
-solid(1, H, WHITE, "select_e.png")
-for side in ("n", "s", "ne", "nw", "se", "sw"):
-    solid(1, 1, (0, 0, 0, 0), f"select_{side}.png")
-# barra de progreso de la cuenta atrás
-solid(1, 1, (42, 42, 42, 255), "progress_bg_c.png")
-solid(1, 1, BLUE, "progress_hl_c.png")
 print("ok")

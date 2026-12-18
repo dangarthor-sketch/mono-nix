@@ -61,7 +61,7 @@ En B y C el flake **sustituye por completo** tu `/etc/nixos/configuration.nix` (
 flake.nix                    entradas (nixpkgs fijado, home-manager, plasma-manager, fetch), usuario y hosts
 modules/common.nix           paquetes, idioma, sonido, usuario, Nix, fuentes…
 modules/niri.nix             sesión niri + Quickshell y los servicios que usa la barra
-modules/boot-theme.nix       GRUB con tema Mono Nix y fondo/fuente de SDDM
+modules/boot-theme.nix       GRUB y SDDM con el tema Mono Nix (dotfiles/grub-theme, dotfiles/sddm-theme)
 modules/gpu.nix              drivers de gráfica: AMD, Intel, NVIDIA o híbrida PRIME (mono.gpu.driver)
 hosts/escritorio/            configuración del equipo + hardware-configuration.nix (marcador)
 home/                        home-manager: shell, niri, KDE
@@ -264,6 +264,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 ```sh
 python3 scripts/gen_wave.py            # fondo  → copiar a dotfiles/wallpapers/
 python3 scripts/gen_contours.py        # fondo de curvas de nivel (escribe en dotfiles/wallpapers/)
-python3 scripts/gen_lock.py            # fondo de bloqueo/SDDM e imágenes de GRUB (escribe en dotfiles/)
+python3 scripts/gen_lock.py            # fondo de la pantalla de bloqueo (escribe en dotfiles/)
+python3 scripts/gen_boot.py            # arte de GRUB y SDDM: fondo con el copo de NixOS, piezas e iconos
 python3 scripts/gen_panel_theme.py 14  # radio de los paneles de Plasma (escribe en dotfiles/plasma-theme/)
 ```
