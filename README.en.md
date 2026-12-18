@@ -265,6 +265,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 - `Super+Alt+L`: lock the screen · `Super+K`: show all shortcuts · `Super+Shift+E`: log out
 
 ## Maintenance
+- **No commands needed**: open "Configuración de NixOS" from the launcher (VS Code) and press **Ctrl+Shift+B** to apply changes, or **Ctrl+Shift+P → "Tasks: Run Task"** to update, free up space or push to git. Cheat sheet: [COMMANDS.md](COMMANDS.md).
 - Update everything: `nix flake update && sudo nixos-rebuild switch --flake .#escritorio`
 - Build without activating: `nixos-rebuild build --flake .#escritorio`
 - Go back to the previous generation: `sudo nixos-rebuild switch --rollback`

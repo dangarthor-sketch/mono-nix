@@ -1,0 +1,65 @@
+{
+  // Tareas para no tener que recordar comandos / Tasks so you don't have to remember commands.
+  // En VS Code: Ctrl+Shift+B → «Aplicar cambios / Apply changes», o Ctrl+Shift+P → «Tasks: Run Task» para ver todas.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Aplicar cambios / Apply changes",
+      "detail": "Reconstruye el sistema con la configuración actual (pide la contraseña)",
+      "type": "shell",
+      "command": "sudo nixos-rebuild switch --flake .#$(hostname)",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Comprobar que compila / Check it builds",
+      "detail": "Prueba la configuración sin aplicar nada (no pide contraseña)",
+      "type": "shell",
+      "command": "nix build --no-link .#nixosConfigurations.$(hostname).config.system.build.toplevel && echo && echo '✔ Compila bien'",
+      "group": "build",
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Guardar en git y subir / Commit and push",
+      "detail": "Hace commit de todos los cambios y los sube a GitHub (te pide el mensaje)",
+      "type": "shell",
+      "command": "git add -A && git commit -m \"${input:mensaje}\" && git push",
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Actualizar el sistema / Update the system",
+      "detail": "Descarga versiones nuevas de los programas y reconstruye (pide la contraseña)",
+      "type": "shell",
+      "command": "nix flake update && sudo nixos-rebuild switch --flake .#$(hostname)",
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Liberar espacio / Free up space",
+      "detail": "Borra versiones antiguas del sistema de hace más de 7 días (pide la contraseña)",
+      "type": "shell",
+      "command": "sudo nix-collect-garbage --delete-older-than 7d && sudo /nix/var/nix/profiles/system/bin/switch-to-configuration boot && df -h /",
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Ver cambios sin guardar / Show uncommitted changes",
+      "detail": "Muestra qué archivos has modificado desde el último commit",
+      "type": "shell",
+      "command": "git status --short && git diff --stat",
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mensaje",
+      "type": "promptString",
+      "description": "Mensaje del commit (qué has cambiado)",
+      "default": "Actualizar configuración"
+    }
+  ]
+}

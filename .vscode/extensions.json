@@ -1,0 +1,4 @@
+{
+  // VS Code te ofrecerá instalarla al abrir la carpeta: colores y ayuda para archivos .nix
+  "recommendations": ["jnoh.nix-ide"]
+}

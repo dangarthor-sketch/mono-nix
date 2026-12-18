@@ -256,6 +256,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 - `Super+Alt+L`: bloquear la pantalla · `Super+K`: ver todos los atajos · `Super+Shift+E`: cerrar sesión
 
 ## Mantenimiento
+- **Sin comandos**: abre «Configuración de NixOS» en el lanzador (VS Code) y pulsa **Ctrl+Shift+B** para aplicar cambios, o **Ctrl+Shift+P → «Tasks: Run Task»** para actualizar, liberar espacio o subir a git. Chuleta: [COMANDOS.md](COMANDOS.md).
 - Actualizar todo: `nix flake update && sudo nixos-rebuild switch --flake .#escritorio`
 - Probar sin activar: `nixos-rebuild build --flake .#escritorio`
 - Volver a la generación anterior: `sudo nixos-rebuild switch --rollback`

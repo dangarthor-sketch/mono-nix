@@ -78,4 +78,22 @@ in
         "x-scheme-handler/https" = firefox;
       };
   };
+
+  # ── Abrir la configuración del sistema en VS Code ────────
+  # Abre ~/mono-nix (o /etc/nixos si instalaste desde la ISO). Las acciones
+  # habituales (aplicar cambios, actualizar, liberar espacio, guardar en git)
+  # están en .vscode/tasks.json: Ctrl+Shift+B o «Tasks: Run Task».
+  xdg.desktopEntries.nixos-config = {
+    name = "Configuración de NixOS";
+    genericName = "Editar la configuración del sistema";
+    exec = toString (pkgs.writeShellScript "open-nixos-config" ''
+      if [ -d "$HOME/mono-nix" ]; then dir="$HOME/mono-nix"; else dir=/etc/nixos; fi
+      exec code "$dir"
+    '');
+    icon = "nix-snowflake";
+    categories = [ "Settings" "Development" ];
+    settings = {
+      Keywords = "nixos;config;configuracion;configuration;system;sistema;vscode;rebuild;";
+    };
+  };
 }
