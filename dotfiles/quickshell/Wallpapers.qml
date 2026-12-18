@@ -8,6 +8,7 @@ import Quickshell.Io
 // ~/Pictures y ~/Videos en inglés), en la subcarpeta Fondos (Wallpapers si el
 // sistema no está en español).
 // Los vídeos (y GIF) son fondos animados: los pone mono-wallpaper con mpvpaper.
+// También la «Imagen del día» de Firefox/Wikimedia (la baja mono-potd).
 // Sus miniaturas se generan con ffmpegthumbnailer en ~/.cache/mono-nix/thumbs.
 Singleton {
     id: root
@@ -48,6 +49,8 @@ Singleton {
         id: lister
         command: ["sh", "-c", `
             repo=$(dirname "$(cat "$HOME/.config/mono-nix/default-wallpaper" 2>/dev/null)")
+            # «Imagen del día» que baja mono-potd
+            potd="\${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix/potd"
             thumbs="\${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix/thumbs"
             # Carpetas de imágenes y vídeos del usuario (según su idioma)
             [ -f "$HOME/.config/user-dirs.dirs" ] && . "$HOME/.config/user-dirs.dirs"
@@ -56,9 +59,9 @@ Singleton {
             printf '#dirs\t%s\t%s\n' "$1" "$2"
             # mpvpaper va dentro de mono-wallpaper (con su ruta del store), no en el PATH
             grep -q mpvpaper "$(command -v mono-wallpaper)" 2>/dev/null && echo "#anim" || echo "#noanim"
-            find "$repo" "$1" "$2" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\
+            find "$repo" "$1" "$2" "$potd" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\
                 -o -iname '*.webp' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \\
-                -o -iname '*.avi' -o -iname '*.gif' \\) ! -iname '*lock*' 2>/dev/null | sort | while read -r f; do
+                -o -iname '*.avi' -o -iname '*.gif' \\) ! -iname '*lock*' ! -name 'new.*' 2>/dev/null | sort | while read -r f; do
                 case "$(printf '%s' "$f" | tr 'A-Z' 'a-z')" in
                     *.mp4|*.webm|*.mkv|*.mov|*.avi|*.gif)
                         t="$thumbs/$(printf '%s' "$f" | md5sum | cut -c1-16).jpg"
@@ -81,7 +84,8 @@ Singleton {
                     }
                     const f = l.split("\t");
                     if (f[0] === "") continue;
-                    rows.push({ path: f[0], name: f[0].split("/").pop().replace(/\.[^.]+$/, ""),
+                    rows.push({ path: f[0], name: f[0].endsWith("/potd/imagen-del-dia.jpg") ? Tr.t("Imagen del día")
+                                    : f[0].split("/").pop().replace(/\.[^.]+$/, ""),
                                 video: root.isVideo(f[0]), thumb: f[1] || "" });
                 }
                 root.all = rows;

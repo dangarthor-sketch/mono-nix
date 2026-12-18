@@ -27,6 +27,17 @@ in
     OnlyShowIn=KDE;
     NoDisplay=true
   '';
+  # ── «Imagen del día» de fondo (como en niri) ───────────
+  # mono-potd (niri.nix) la baja al tener internet y la pone de fondo de
+  # Plasma mientras no se elija otro en KDE.
+  xdg.configFile."autostart/mono-potd.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Mono Nix: imagen del día
+    Exec=mono-potd
+    OnlyShowIn=KDE;
+    NoDisplay=true
+  '';
   # ── Buscar actualizaciones al entrar (como en niri) ─────
   # mono-updates-window (niri.nix) espera a tener internet y abre la ventana;
   # la regla de KWin de abajo la manda al escritorio 4 sin quitar el foco.

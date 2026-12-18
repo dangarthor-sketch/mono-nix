@@ -111,6 +111,8 @@ in
     }
 
     spawn-at-startup "mono-wallpaper"
+    // «Imagen del día» (la de la nueva pestaña de Firefox) para Ajustes → Fondos
+    spawn-at-startup "mono-potd"
     spawn-at-startup "quickshell"
     spawn-at-startup "mako"
     spawn-at-startup "${polkitAgent}"
@@ -370,6 +372,77 @@ in
         *)
           exec ${pkgs.swaybg}/bin/swaybg -m fill -i "$f" ;;
       esac
+    '')
+    # «Imagen del día» de Wikimedia Commons, la misma que pone la nueva pestaña
+    # de Firefox (servidor Merino de Mozilla). Al entrar, en cuanto hay internet,
+    # la baja a ~/.cache/mono-nix/potd/imagen-del-dia.jpg (sale en Ajustes →
+    # Fondos) y luego mira cada hora si hay una nueva. Si es el fondo elegido,
+    # lo recarga al cambiar.
+    # En Plasma (autostart en home/kde.nix) la copia con fecha a
+    # ~/.local/share/wallpapers (así sale en el selector de fondos de KDE y
+    # Plasma ve que ha cambiado) y la pone con plasma-apply-wallpaperimage,
+    # pero solo si el fondo de Plasma ya es una «imagen-del-dia-…» (o la
+    # primera vez): si eliges otro fondo en KDE, deja de cambiarlo.
+    (pkgs.writeShellScriptBin "mono-potd" ''
+      # Solo se lanza al entrar en la sesión: si queda uno de una sesión
+      # anterior (sobrevive al cerrarla y se quedaba con el candado), se
+      # cierra junto con su sleep, que hereda el candado.
+      lock="''${XDG_RUNTIME_DIR:-/tmp}/mono-potd.lock"
+      exec 9>>"$lock"
+      if ! ${pkgs.util-linux}/bin/flock -n 9; then
+        old=$(cat "$lock.pid" 2>/dev/null)
+        [ -n "$old" ] && { pkill -P "$old"; kill "$old"; } 2>/dev/null
+        ${pkgs.util-linux}/bin/flock -w 10 9 || exit 0
+      fi
+      echo $$ > "$lock.pid"
+      dir="''${XDG_CACHE_HOME:-$HOME/.cache}/mono-nix/potd"
+      target="$dir/imagen-del-dia.jpg"
+      api="https://merino.services.mozilla.com/api/v1/rss/picture-of-the-day"
+      mkdir -p "$dir"
+      plasma_sync() {
+        [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ] && [ -s "$target" ] || return 0
+        d=$(cat "$dir/date" 2>/dev/null)
+        walls="$HOME/.local/share/wallpapers"
+        pfile="$walls/imagen-del-dia-$d.jpg"
+        rc="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+        if [ -f "$dir/plasma-init" ] && ! grep -q '^Image=.*/wallpapers/imagen-del-dia-' "$rc" 2>/dev/null; then
+          return 0   # en Plasma se ha elegido otro fondo
+        fi
+        [ -f "$pfile" ] && grep -qF "$pfile" "$rc" 2>/dev/null && return 0   # ya está puesta
+        mkdir -p "$walls"
+        cp -f "$target" "$pfile"
+        plasma-apply-wallpaperimage "$pfile" >/dev/null 2>&1 || return 0
+        touch "$dir/plasma-init"
+        find "$walls" -maxdepth 1 -name 'imagen-del-dia-*.jpg' ! -name "imagen-del-dia-$d.jpg" -delete
+      }
+      # En Plasma, esperar a que plasmashell esté listo (el autostart va en paralelo)
+      if [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
+        for i in $(seq 60); do
+          busctl --user status org.kde.plasmashell >/dev/null 2>&1 && break
+          sleep 2
+        done
+        plasma_sync
+      fi
+      ${pkgs.networkmanager}/bin/nm-online -q -t 600 >/dev/null 2>&1
+      while :; do
+        json=$(${pkgs.curl}/bin/curl -fsSL -m 30 "$api" 2>/dev/null)
+        date=$(printf '%s' "$json" | ${pkgs.jq}/bin/jq -r '.published_date // empty' 2>/dev/null)
+        url=$(printf '%s' "$json" | ${pkgs.jq}/bin/jq -r '.high_res_image_url // .thumbnail_image_url // empty' 2>/dev/null)
+        if [ -n "$date" ] && [ -n "$url" ] && { [ "$date" != "$(cat "$dir/date" 2>/dev/null)" ] || [ ! -s "$target" ]; }; then
+          if ${pkgs.curl}/bin/curl -fsSL -m 120 -o "$dir/new.img" "$url" \
+             && ${pkgs.imagemagick}/bin/magick "$dir/new.img" -quality 92 "$dir/new.jpg"; then
+            mv -f "$dir/new.jpg" "$target"
+            printf '%s' "$date" > "$dir/date"
+            printf '%s' "$json" | ${pkgs.jq}/bin/jq -r '.description // .title // empty' > "$dir/info"
+            [ -n "''${NIRI_SOCKET:-}" ] \
+              && [ "$(cat "$HOME/.config/mono-nix/wallpaper" 2>/dev/null)" = "$target" ] \
+              && setsid -f mono-wallpaper >/dev/null 2>&1
+          fi
+          rm -f "$dir/new.img" "$dir/new.jpg"
+        fi
+        plasma_sync
+        sleep 3600
+      done
     '')
     (pkgs.writeShellScriptBin "mono-idle" ''
       m=$(cat "$HOME/.config/mono-nix/idle-minutes" 2>/dev/null)

@@ -32,6 +32,7 @@ Singleton {
         "Abrir al iniciar": "Open at login",
         "Abrir al iniciar sesión": "Open at login",
         "Abrir carpeta de fondos": "Open wallpapers folder",
+        "Imagen del día": "Picture of the day",
         "Algo falló. Mira los detalles en Ajustes.": "Something failed. See the details in Settings.",
         "Añadir apps": "Add apps",
         "Apps fijadas en el dock": "Apps pinned to the dock",
