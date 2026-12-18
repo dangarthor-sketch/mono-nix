@@ -202,6 +202,7 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
 | swaybg · swayidle · swaylock | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador o «Salvapantallas» en el menú), bloqueo 5 min después y pantalla apagada a los 10; también se bloquea al suspender o cerrar la tapa, con `Super+Alt+L` y con el botón «Bloquear»; en KDE el salvapantallas sale a los 5 min, antes del bloqueo |
+| mono-potd | fondo «Imagen del día» de Firefox (Wikimedia): la baja al tener internet y mira cada hora si hay una nueva; en niri se elige en los fondos y en Plasma se pone sola hasta que eliges otro fondo en KDE |
 | xwayland-satellite | apps X11 dentro de niri |
 | pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
 | polkit-kde-agent | ventana de contraseña de administrador |

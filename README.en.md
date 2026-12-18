@@ -211,6 +211,7 @@ Everything is installed on rebuild (see `modules/common.nix`, `modules/niri.nix`
 | fuzzel | alternative app launcher |
 | mako | notifications |
 | swaybg · swayidle · swaylock | wallpaper · screensaver after 15 min (the NixOS logo spinning with `fetch`; also from a launcher button or “Salvapantallas” in the app menu), lock 5 min later and screen off at 10; it also locks on suspend or lid close, with `Super+Alt+L` and with the “Lock” button; on KDE the screensaver starts after 5 min, before the lock screen |
+| mono-potd | Firefox's “Picture of the day” wallpaper (Wikimedia): downloaded once online and checked hourly for a new one; in niri pick it in the wallpaper list, in Plasma it is set automatically until you choose another wallpaper in KDE |
 | xwayland-satellite | X11 apps inside niri |
 | pavucontrol · playerctl · brightnessctl | audio mixer · media keys · brightness |
 | polkit-kde-agent | admin password prompt |
