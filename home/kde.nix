@@ -181,13 +181,14 @@ in
               iconSpacing = 2;
               maxStripes = 1;
               indicateAudioStreams = true;
-              fill = true;
+              # Sin estirarse: los iconos van juntos y el hueco queda solo antes de los ajustes
+              fill = false;
             };
           }
-          # Hueco fijo entre las apps y la zona de ajustes
+          # Hueco entre el bloque de apps y el de ajustes rápidos (como en Windows)
           {
             name = "org.kde.plasma.panelspacer";
-            config.General = { expanding = false; length = 16; };
+            config.General = { expanding = false; length = 56; };
           }
           # CPU, RAM y disco: un icono que abre un desplegable (plasmoide propio)
           "org.mononix.usage"
