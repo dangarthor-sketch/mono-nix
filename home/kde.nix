@@ -184,6 +184,11 @@ in
               fill = true;
             };
           }
+          # Hueco fijo entre las apps y la zona de ajustes
+          {
+            name = "org.kde.plasma.panelspacer";
+            config.General = { expanding = false; length = 16; };
+          }
           # CPU, RAM y disco: un icono que abre un desplegable (plasmoide propio)
           "org.mononix.usage"
           "org.kde.plasma.marginsseparator"
