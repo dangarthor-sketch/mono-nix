@@ -154,7 +154,9 @@ in
         height = 46;
         floating = true;
         hiding = "none";
-        lengthMode = "fill";
+        # Solo tan ancha como su contenido y centrada: flota en medio, no de lado a lado
+        lengthMode = "fit";
+        alignment = "center";
         opacity = "translucent";
         widgets = [
           {
