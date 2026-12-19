@@ -10,6 +10,7 @@ in
     "color-schemes/MonoNix.colors".source = "${dot}/color-schemes/MonoNix.colors";
     "plasma/desktoptheme/mononix".source = "${dot}/plasma-theme";
     "kwin/effects/mononixwindows".source = "${dot}/kwin-effect";
+    "kwin/scripts/mononixpanelautohide".source = "${dot}/kwin-script-autohide";
     "plasma/plasmoids/org.mononix.usage".source = "${dot}/plasmoid-usage";
     "konsole/MonoNix.colorscheme".source = "${dot}/konsole/MonoNix.colorscheme";
     "konsole/MonoNix.profile".source = "${dot}/konsole/MonoNix.profile";
@@ -153,9 +154,9 @@ in
         location = "bottom";
         height = 46;
         floating = true;
-        # Se esconde cuando una ventana la tapa (maximizada o a pantalla
-        # completa) y vuelve al llevar el ratón al borde de abajo
-        hiding = "dodgewindows";
+        # Fija; el script de KWin «mononixpanelautohide» la pasa a ocultarse
+        # sola mientras haya una ventana que ocupe todo el alto de la pantalla
+        hiding = "none";
         # Solo tan ancha como su contenido y centrada: flota en medio, no de lado a lado
         lengthMode = "fit";
         alignment = "center";
@@ -275,6 +276,7 @@ in
           magiclampEnabled = true;
           maximizeEnabled = true;
           mononixwindowsEnabled = true;
+          mononixpanelautohideEnabled = true;
           scaleEnabled = false;
           slideEnabled = true;
           squashEnabled = false;

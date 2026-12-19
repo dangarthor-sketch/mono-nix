@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "mono-nix" }],
+        "Description": "Oculta la barra de abajo mientras haya una ventana que ocupe todo el alto de la pantalla",
+        "Description[en]": "Hides the bottom panel while a window spans the full screen height",
+        "Icon": "preferences-system-windows",
+        "Id": "mononixpanelautohide",
+        "License": "MIT",
+        "Name": "Barra que se aparta",
+        "Name[en]": "Panel that steps aside",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
