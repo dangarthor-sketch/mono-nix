@@ -146,14 +146,16 @@ in
 
     # ── Paneles ────────────────────────────────────────────
     panels = [
-      # Barra de tareas inferior: menú y apps a la izquierda; uso, wifi, brillo, bandeja y reloj a la derecha.
+      # Barra de tareas inferior: menú y apps a la izquierda; uso (desplegable), wifi, brillo, bandeja y reloj a la derecha.
       # Flotante: píldora redondeada separada del borde, translúcida con desenfoque
       # y un filo de luz arriba (tema mononix, scripts/gen_panel_theme.py).
       {
         location = "bottom";
         height = 46;
         floating = true;
-        hiding = "none";
+        # Se esconde cuando una ventana la tapa (maximizada o a pantalla
+        # completa) y vuelve al llevar el ratón al borde de abajo
+        hiding = "dodgewindows";
         # Solo tan ancha como su contenido y centrada: flota en medio, no de lado a lado
         lengthMode = "fit";
         alignment = "center";
@@ -181,7 +183,7 @@ in
               fill = true;
             };
           }
-          # CPU, RAM y disco como icono + % (plasmoide propio)
+          # CPU, RAM y disco: un icono que abre un desplegable (plasmoide propio)
           "org.mononix.usage"
           "org.kde.plasma.marginsseparator"
           {

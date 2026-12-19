@@ -2,14 +2,14 @@
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
         "Authors": [{ "Name": "mono-nix" }],
-        "Description": "Uso de CPU, RAM y disco (/) como icono + porcentaje",
-        "Description[en]": "CPU, RAM and disk (/) usage as icon + percentage",
+        "Description": "Uso de CPU, RAM y disco (/) en un desplegable",
+        "Description[en]": "CPU, RAM and disk (/) usage in a popup",
         "Icon": "utilities-system-monitor",
         "Id": "org.mononix.usage",
         "License": "MIT",
         "Name": "Uso del sistema",
         "Name[en]": "System usage",
-        "Version": "2.0"
+        "Version": "3.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
