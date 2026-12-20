@@ -9,11 +9,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    plasma-manager = {
-      url = "github:nix-community/plasma-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
 
     fetch = {
       url = "github:areofyl/fetch";
@@ -21,7 +16,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, home-manager, plasma-manager, fetch, ... }@inputs:
+  outputs = { self, nixpkgs, home-manager, fetch, ... }@inputs:
     let
       user = "usuario";   # ← CAMBIA esto por tu nombre de usuario de Linux
 
@@ -43,7 +38,6 @@
               useUserPackages = true;
               backupFileExtension = "hm-backup";
               extraSpecialArgs = { inherit inputs user hostname; };
-              sharedModules = [ plasma-manager.homeModules.plasma-manager ];
               # Tú con la config completa; los demás, el mismo escritorio (home/extra-user.nix)
               users = { ${user} = import ./home; }
                 // builtins.listToAttrs (map (u: { name = u.name; value = import ./home/extra-user.nix u.name; }) extraUsers);

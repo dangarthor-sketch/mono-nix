@@ -18,8 +18,7 @@
 <td><img src="screenshots/panel.png" alt="Menú de sonido de la barra"><br><sub>Menús de sonido, wifi y Bluetooth</sub></td>
 </tr>
 <tr>
-<td><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
-<td><img src="screenshots/kde.png" alt="Escritorio KDE Plasma"><br><sub>Sesión KDE Plasma 6 con el tema Mono Nix: barra de tareas flotante abajo</sub></td>
+<td colspan="2"><img src="screenshots/windows.png" alt="Ventanas en mosaico con niri"><br><sub>Ventanas en columnas con niri</sub></td>
 </tr>
 <tr>
 <td><img src="screenshots/tools.png" alt="Herramientas de la barra"><br><sub>Herramientas: capturas, grabar la pantalla, selector de color e historial del portapapeles</sub></td>
@@ -34,9 +33,7 @@
 </tr>
 </table>
 
-Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix), y **KDE Plasma 6** como segunda sesión y de respaldo en SDDM.
-
-**¿niri o KDE?** Las dos sesiones vienen instaladas y se eligen en SDDM. **KDE Plasma** está pensado para el **PC de sobremesa** (pantalla grande, ratón, escritorio clásico) y **niri** para el **portátil** (ventanas en columnas, todo con el teclado, más ligero). Es solo una recomendación: usa la que te dé la gana, en el equipo que quieras. Además, Plasma hace de **sesión de respaldo**: si al tocar la configuración de niri o Quickshell algo se rompe (pasa a menudo al copiar dotfiles), entra con Plasma desde SDDM y arréglalo desde ahí.
+Configuración de NixOS 26.11 declarada entera en un flake: sesión **niri + Quickshell** (barra, dock, lanzador, panel de wifi/Bluetooth/volumen) con el tema **Mono Nix** (negro/blanco + azul Nix).
 
 La interfaz está en **español e inglés**: sigue el idioma del sistema y se puede elegir en **Ajustes → Sistema → Idioma de la interfaz**.
 
@@ -44,7 +41,7 @@ La interfaz está en **español e inglés**: sigue el idioma del sistema y se pu
 
 Pensada para **teclados normales** (PC de sobremesa o portátil): F1–F12 funcionan como siempre y un toque corto de Super abre el menú de inicio.
 
-El flake lo declara todo (GRUB con tema, SDDM, niri, Quickshell, Plasma, sonido PipeWire, NetworkManager, Bluetooth, fuentes, aplicaciones), así que **se instala desde cero sin escritorio ni gestor de ventanas**: solo necesitas una consola.
+El flake lo declara todo (GRUB con tema, SDDM, niri, Quickshell, sonido PipeWire, NetworkManager, Bluetooth, fuentes, aplicaciones), así que **se instala desde cero sin escritorio ni gestor de ventanas**: solo necesitas una consola.
 
 ## ¿Qué opción es la mía?
 
@@ -58,14 +55,14 @@ El flake lo declara todo (GRUB con tema, SDDM, niri, Quickshell, Plasma, sonido 
 En B y C el flake **sustituye por completo** tu `/etc/nixos/configuration.nix` (no lo importa): lo que no esté declarado en este repo desaparece al reconstruir. Lee los avisos de cada opción antes de empezar.
 
 ```
-flake.nix                    entradas (nixpkgs fijado, home-manager, plasma-manager, fetch), usuario y hosts
+flake.nix                    entradas (nixpkgs fijado, home-manager, fetch), usuario y hosts
 modules/common.nix           paquetes, idioma, sonido, usuario, Nix, fuentes…
 modules/niri.nix             sesión niri + Quickshell y los servicios que usa la barra
 modules/boot-theme.nix       GRUB y SDDM con el tema Mono Nix (dotfiles/grub-theme, dotfiles/sddm-theme)
 modules/gpu.nix              drivers de gráfica: AMD, Intel, NVIDIA o híbrida PRIME (mono.gpu.driver)
 hosts/escritorio/            configuración del equipo + hardware-configuration.nix (marcador)
-home/                        home-manager: shell, niri, KDE
-dotfiles/                    Quickshell, tema, colores, fondos, Konsole, kitty, btop…
+home/                        home-manager: shell, niri, VS Code
+dotfiles/                    Quickshell, tema, colores, fondos, kitty, btop…
 scripts/                     generadores del fondo y del tema
 ```
 
@@ -110,7 +107,7 @@ En `flake.nix` cambia `user = "usuario";` por tu nombre de usuario (en minúscul
    nixos-enter --root /mnt -c 'passwd TU_USUARIO'
    reboot
    ```
-6. Aparece GRUB con el tema y SDDM con la sesión **niri** (Plasma también en la lista).
+6. Aparece GRUB con el tema y SDDM con la sesión **niri**.
 7. **Copia el repo a tu carpeta** (abre una terminal con `Super+Enter`). `/etc/nixos` es de root, y sin este paso **Ajustes → Programas** (quitar programas) y **Actualizar el sistema** no pueden modificarlo:
    ```sh
    sudo cp -r /etc/nixos ~/mono-nix && sudo chown -R $USER: ~/mono-nix
@@ -155,7 +152,7 @@ Si cambias de cargador de arranque (el instalador suele poner systemd-boot y el 
 
 ## Opción C — Sobre un NixOS ya instalado con entorno gráfico
 
-Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstruir, **tu escritorio actual se sustituye por Mono Nix**: el gestor de inicio de sesión pasa a ser SDDM, con niri por defecto y Plasma 6 en la lista (también de respaldo).
+Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstruir, **tu escritorio actual se sustituye por Mono Nix**: el gestor de inicio de sesión pasa a ser SDDM, con la sesión niri.
 
 1. Abre una terminal en tu escritorio. Las redes wifi que ya tengas guardadas se mantienen, porque NetworkManager sigue activo.
 2. Descarga el repo:
@@ -178,8 +175,7 @@ Es igual que la opción B, pero desde la terminal de tu escritorio. Al reconstru
 5. Entra desde SDDM con la sesión **niri**.
 
 Qué pasa con lo que ya tenías:
-- **GNOME, Xfce u otro escritorio que no sea KDE:** desaparecen, igual que sus aplicaciones. Su configuración en `~/.config` se queda ahí y no molesta. Se puede mantener GNOME añadiéndolo al flake, pero junto con Plasma suele dar conflictos.
-- **KDE Plasma:** se mantiene como sesión (y de respaldo), pero plasma-manager le aplica el tema Mono Nix y reescribe tu personalización.
+- **Tu escritorio anterior (GNOME, KDE Plasma, Xfce…):** desaparece, igual que sus aplicaciones. Su configuración en `~/.config` se queda ahí y no molesta. Si quieres conservarlo, añádelo al flake (por ejemplo `services.desktopManager.plasma6.enable = true;` en `modules/common.nix`).
 - **Archivos de configuración que ya existían** (`~/.bashrc`, kitty…): home-manager los renombra a `*.hm-backup` en vez de fallar.
 - **Espacio en disco:** la generación antigua, con tu escritorio de antes, se queda en el disco y te sirve para volver atrás. Cuando veas que todo funciona, libera el espacio con `sudo nix-collect-garbage -d`.
 
@@ -198,15 +194,14 @@ Todo se instala solo al reconstruir (está en `modules/common.nix`, `modules/nir
 | niri | compositor Wayland de columnas desplazables (sesión por defecto en SDDM, pensada para portátil) |
 | Quickshell | barra, dock, lanzador y panel rápido (wifi, bluetooth, volumen…) |
 | Panel **Ajustes** (Quickshell) | dentro del lanzador y en el dock: wifi, bluetooth, sonido, pantalla (con **luz nocturna**), fondo, ventanas, ratón y teclado, **notificaciones** (no molestar), **barra y reloj**, energía, **programas** (tamaño de cada uno y quitarlos) y **almacenamiento** (qué ocupa cada carpeta, papelera, versiones antiguas de Nix); en Sistema, actualizar el sistema |
-| Ajustes del sistema de KDE | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
+| Ajustes del sistema (systemsettings) | ajustes avanzados (fuentes, impresoras…), desde el panel Ajustes |
 | fuzzel | lanzador de apps alternativo |
 | mako | notificaciones |
-| swaybg · swayidle · swaylock | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador o «Salvapantallas» en el menú), bloqueo 5 min después y pantalla apagada a los 10; también se bloquea al suspender o cerrar la tapa, con `Super+Alt+L` y con el botón «Bloquear»; en KDE el salvapantallas sale a los 5 min, antes del bloqueo |
-| mono-potd | fondo «Imagen del día» de Firefox (Wikimedia): la baja al tener internet y mira cada hora si hay una nueva; en niri se elige en los fondos y en Plasma se pone sola hasta que eliges otro fondo en KDE |
+| swaybg · swayidle · swaylock | fondo de pantalla · salvapantallas a los 15 min (el logo de NixOS girando con `fetch`; también con un botón del lanzador o «Salvapantallas» en el menú), bloqueo 5 min después y pantalla apagada a los 10; también se bloquea al suspender o cerrar la tapa, con `Super+Alt+L` y con el botón «Bloquear» |
+| mono-potd | fondo «Imagen del día» de Firefox (Wikimedia): la baja al tener internet y mira cada hora si hay una nueva; se elige en Ajustes → Fondos |
 | xwayland-satellite | apps X11 dentro de niri |
 | pavucontrol · playerctl · brightnessctl | mezclador de audio · teclas multimedia · brillo |
 | polkit-kde-agent | ventana de contraseña de administrador |
-| KDE Plasma 6 | escritorio clásico pensado para PC y sesión de respaldo en SDDM si niri se rompe |
 
 **Aplicaciones**
 
@@ -268,5 +263,4 @@ python3 scripts/gen_wave.py            # fondo  → copiar a dotfiles/wallpapers
 python3 scripts/gen_contours.py        # fondo de curvas de nivel (escribe en dotfiles/wallpapers/)
 python3 scripts/gen_lock.py            # fondo de la pantalla de bloqueo (escribe en dotfiles/)
 python3 scripts/gen_boot.py            # arte de GRUB y SDDM: fondo con el copo de NixOS, piezas e iconos
-python3 scripts/gen_panel_theme.py 14  # radio de los paneles de Plasma (escribe en dotfiles/plasma-theme/)
 ```

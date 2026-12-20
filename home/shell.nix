@@ -33,7 +33,6 @@ in
   # ── kitty (terminal predeterminado) ──────────────────────
   xdg.configFile."kitty/kitty.conf".source = "${dot}/kitty/kitty.conf";
   xdg.configFile."xdg-terminals.list".text = "kitty.desktop\n";
-  xdg.configFile."kde-xdg-terminals.list".text = "kitty.desktop\n";
 
   # ── btop ─────────────────────────────────────────────────
   programs.btop = {

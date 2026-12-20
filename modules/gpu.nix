@@ -101,7 +101,7 @@ in
       hardware.nvidia = {
         package = config.boot.kernelPackages.nvidiaPackages.stable;
         open = cfg.nvidiaOpen;
-        modesetting.enable = true;   # necesario para Wayland (niri, Plasma)
+        modesetting.enable = true;   # necesario para Wayland (niri)
         nvidiaSettings = true;
         # Guarda la VRAM al suspender: evita imagen corrupta al volver
         powerManagement.enable = true;

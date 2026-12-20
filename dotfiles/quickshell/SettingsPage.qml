@@ -1385,7 +1385,7 @@ Item {
                         if (a.kind === "profile") return { can: true, where: Tr.t("Instalado con nix profile") };
                         if (a.rem === "system") return { can: false, where: Tr.t("Es parte del escritorio Mono Nix (niri, barra, ajustes…)") };
                         if (a.rem === "multi") return { can: false, where: Tr.t("Aparece en varias listas de la configuración: quítalo a mano") };
-                        if (a.rem === "") return { can: false, where: Tr.t("Viene con el sistema (NixOS o KDE Plasma)") };
+                        if (a.rem === "") return { can: false, where: Tr.t("Viene con el sistema (NixOS)") };
                         const m = a.rem.match(/^(.*):(\d+):([^:]+)$/);
                         const file = m[1].replace(/^.*\/(modules|home|hosts)\//, "$1/");
                         return { can: true, file: m[1], line: m[2], token: m[3],

@@ -49,9 +49,8 @@
   # You can disable this if you're only using the Wayland session.
   services.xserver.enable = true;
 
-  # Enable the KDE Plasma Desktop Environment.
+  # Pantalla de inicio de sesión (SDDM con el tema Mono Nix, modules/boot-theme.nix)
   services.displayManager.sddm.enable = true;
-  services.desktopManager.plasma6.enable = true;
 
   # Configure keymap in X11
   services.xserver.xkb = {
@@ -117,7 +116,7 @@
     brightnessctl
     powertop
 
-    # Extras de KDE
+    # Apps de KDE (funcionan en niri)
     kdePackages.kate
     kdePackages.ark
     kdePackages.filelight

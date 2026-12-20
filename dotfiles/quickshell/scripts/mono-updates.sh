@@ -4,8 +4,7 @@
 # final ofrece actualizar, y no toca nada si no se elige.
 #
 # Lo abre niri al entrar en la sesión, en cuanto hay internet, en una ventana
-# en el último escritorio (mono-updates-window, home/niri.nix). En Plasma, igual
-# con un autostart y una regla de KWin (home/kde.nix). También: Ajustes →
+# en el último escritorio (mono-updates-window, home/niri.nix). También: Ajustes →
 # Sistema → Buscar actualizaciones (niri) o «Buscar actualizaciones» en el menú.
 set -u
 case "${LANG:-}" in es*) es=1 ;; *) es= ;; esac

@@ -12,7 +12,7 @@
   networking.hostName = "escritorio";
 
   # keyd solo para el toque de Super: toque corto (<250 ms, sin otra tecla) = F13
-  # → menú de inicio en niri/KDE. Mantenida sigue siendo Super normal.
+  # → menú de inicio en niri. Mantenida sigue siendo Super normal.
   # Se aplica a cualquier teclado conectado ("*"). F1–F12 no se tocan.
   services.keyd = {
     enable = true;

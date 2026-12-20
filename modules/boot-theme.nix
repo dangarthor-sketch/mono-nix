@@ -1,6 +1,6 @@
 # Mono Nix fuera del escritorio: GRUB (arranque) y SDDM (inicio de sesión).
 # Los dos comparten el arte de scripts/gen_boot.py (copo de NixOS en cristal).
-# La pantalla de bloqueo se configura en home/kde.nix (kscreenlocker).
+# La pantalla de bloqueo es swaylock (home/niri.nix).
 { config, lib, pkgs, ... }:
 let
   # GRUB no sabe el idioma al arrancar: los textos se eligen al construir,

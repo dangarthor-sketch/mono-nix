@@ -352,7 +352,7 @@ Singleton {
         "Vaciar": "Empty",
         "Vacía": "Empty",
         "Versiones antiguas del sistema": "Old system versions",
-        "Viene con el sistema (NixOS o KDE Plasma)": "Comes with the system (NixOS or KDE Plasma)",
+        "Viene con el sistema (NixOS)": "Comes with the system (NixOS)",
         "carga %1": "load %1",
         "se quitará": "to remove",
         "¿Qué ocupa espacio?": "What takes space?",

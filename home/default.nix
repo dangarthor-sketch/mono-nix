@@ -2,7 +2,6 @@
 {
   imports = [
     ./shell.nix
-    ./kde.nix
     ./niri.nix
     ./vscode.nix
   ];

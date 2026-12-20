@@ -1,5 +1,4 @@
 # niri (compositor) + Quickshell (barra, dock y lanzador) con el rice Mono Nix.
-# Solo afecta a la sesión "niri"; la de Plasma sigue igual.
 { config, pkgs, lib, user, inputs, osConfig, ... }:
 let
   dot = ../dotfiles;
@@ -351,10 +350,6 @@ in
         # Sin token de activación: si no, kitty se pone delante y se salta
         # el open-focused false de la window-rule (no debe quitar el foco)
         unset XDG_ACTIVATION_TOKEN DESKTOP_STARTUP_ID
-        # En Plasma, kitty por Wayland pide activarse él solo y KWin le da el
-        # foco (y salta al escritorio 4) pese a la regla; por XWayland sí la
-        # respeta la prevención de robo de foco (regla en home/kde.nix)
-        [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ] && export KITTY_DISABLE_WAYLAND=1
       fi
       pgrep -u "$USER" -f -- "--class mono-updates" >/dev/null && exit 0
       exec ${pkgs.kitty}/bin/kitty --class "$class" --title "${tr "Actualizaciones" "Updates"}" sh "$script"
@@ -387,11 +382,6 @@ in
     # la baja a ~/.cache/mono-nix/potd/imagen-del-dia.jpg (sale en Ajustes →
     # Fondos) y luego mira cada hora si hay una nueva. Si es el fondo elegido,
     # lo recarga al cambiar.
-    # En Plasma (autostart en home/kde.nix) la copia con fecha a
-    # ~/.local/share/wallpapers (así sale en el selector de fondos de KDE y
-    # Plasma ve que ha cambiado) y la pone con plasma-apply-wallpaperimage,
-    # pero solo si el fondo de Plasma ya es una «imagen-del-dia-…» (o la
-    # primera vez): si eliges otro fondo en KDE, deja de cambiarlo.
     (pkgs.writeShellScriptBin "mono-potd" ''
       # Solo se lanza al entrar en la sesión: si queda uno de una sesión
       # anterior (sobrevive al cerrarla y se quedaba con el candado), se
@@ -408,30 +398,6 @@ in
       target="$dir/imagen-del-dia.jpg"
       api="https://merino.services.mozilla.com/api/v1/rss/picture-of-the-day"
       mkdir -p "$dir"
-      plasma_sync() {
-        [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ] && [ -s "$target" ] || return 0
-        d=$(cat "$dir/date" 2>/dev/null)
-        walls="$HOME/.local/share/wallpapers"
-        pfile="$walls/imagen-del-dia-$d.jpg"
-        rc="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
-        if [ -f "$dir/plasma-init" ] && ! grep -q '^Image=.*/wallpapers/imagen-del-dia-' "$rc" 2>/dev/null; then
-          return 0   # en Plasma se ha elegido otro fondo
-        fi
-        [ -f "$pfile" ] && grep -qF "$pfile" "$rc" 2>/dev/null && return 0   # ya está puesta
-        mkdir -p "$walls"
-        cp -f "$target" "$pfile"
-        plasma-apply-wallpaperimage "$pfile" >/dev/null 2>&1 || return 0
-        touch "$dir/plasma-init"
-        find "$walls" -maxdepth 1 -name 'imagen-del-dia-*.jpg' ! -name "imagen-del-dia-$d.jpg" -delete
-      }
-      # En Plasma, esperar a que plasmashell esté listo (el autostart va en paralelo)
-      if [ "''${XDG_CURRENT_DESKTOP:-}" = KDE ]; then
-        for i in $(seq 60); do
-          busctl --user status org.kde.plasmashell >/dev/null 2>&1 && break
-          sleep 2
-        done
-        plasma_sync
-      fi
       ${pkgs.networkmanager}/bin/nm-online -q -t 600 >/dev/null 2>&1
       while :; do
         json=$(${pkgs.curl}/bin/curl -fsSL -m 30 "$api" 2>/dev/null)
@@ -449,7 +415,6 @@ in
           fi
           rm -f "$dir/new.img" "$dir/new.jpg"
         fi
-        plasma_sync
         sleep 3600
       done
     '')
@@ -465,22 +430,16 @@ in
           exec ${pkgs.swayidle}/bin/swayidle -w before-sleep "$lock" lock "$lock"
         fi
         # a los m minutos sale el salvapantallas; 5 minutos después se bloquea
-        # y a los 10 se apaga la pantalla (como en KDE: salvapantallas y luego bloqueo)
+        # y a los 10 se apaga la pantalla
         exec ${pkgs.swayidle}/bin/swayidle -w \
           timeout $((m * 60)) "mono-screensaver &" \
           timeout $(((m + 5) * 60)) "$lock" \
           timeout $(((m + 10) * 60)) "niri msg action power-off-monitors" \
           before-sleep "$lock" lock "$lock"
-      else
-        [ "$m" -eq 0 ] && exit 0
-        # KDE: salvapantallas a los 5 min, antes del bloqueo (10 min, kde.nix);
-        # apagar la pantalla lo hace el propio Plasma (powerdevil).
-        [ "$m" -gt 5 ] && m=5
-        exec ${pkgs.swayidle}/bin/swayidle -w timeout $((m * 60)) "mono-screensaver &"
       fi
     '')
     # Salvapantallas: `mono-screensaver`, el botón del lanzador (niri) o
-    # «Salvapantallas» en el menú de apps. Funciona en niri y en KDE.
+    # «Salvapantallas» en el menú de apps.
     # Se cierra al mover el ratón o tocar una tecla.
     (pkgs.writeShellScriptBin "mono-screensaver" ''
       pgrep -u "$USER" -f -- '[-]-class mono-screensaver' >/dev/null && exit 0
@@ -546,6 +505,51 @@ in
       text-ver-color = fg;
       text-wrong-color = "ff3b30";
     };
+  };
+
+  # ── Tema de las apps Qt/KDE (Dolphin, Kate, Ajustes…) ────
+  # Sin Plasma nadie escribe ~/.config/kdeglobals: en cada reconstrucción se le
+  # ponen los colores MonoNix, los iconos Breeze oscuros y kitty de terminal
+  # (lo demás que tenga el archivo se respeta).
+  xdg.dataFile."color-schemes/MonoNix.colors".source = "${dot}/color-schemes/MonoNix.colors";
+  home.activation.monoQtTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    kg="$HOME/.config/kdeglobals"
+    scheme="${dot}/color-schemes/MonoNix.colors"
+    mkdir -p "$HOME/.config"
+    touch "$kg"
+    tmp=$(mktemp)
+    # quitar los colores que hubiera y añadir los de MonoNix
+    ${pkgs.gawk}/bin/awk '/^\[/ { skip = ($0 ~ /^\[(Colors|ColorEffects)[:\]]/ || $0 == "[WM]") } !skip' "$kg" > "$tmp"
+    ${pkgs.gawk}/bin/awk '/^\[/ { keep = ($0 ~ /^\[Colors:/ || $0 == "[WM]") } keep' "$scheme" >> "$tmp"
+    run cp "$tmp" "$kg"
+    rm -f "$tmp"
+    w="${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 --file kdeglobals"
+    run $w --group General --key ColorScheme MonoNix
+    run $w --group General --key TerminalApplication kitty
+    run $w --group General --key TerminalService kitty.desktop
+    run $w --group General --key BrowserApplication firefox.desktop
+    run $w --group General --key fixed "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    run $w --group Icons --key Theme breeze-dark
+    run $w --group KDE --key contrast 4
+  '';
+
+  # Entradas del menú de apps (lanzador de Quickshell y fuzzel)
+  xdg.desktopEntries.mono-updates = {
+    name = tr "Buscar actualizaciones" "Check for updates";
+    comment = tr "Sistema, kernel, git del repo y Flatpak" "System, kernel, repo git and Flatpak";
+    exec = "mono-updates-window now";
+    icon = "system-software-update";
+    categories = [ "System" ];
+    settings.Keywords = "update;updates;actualizar;actualizaciones;nixos;flatpak;";
+  };
+  xdg.desktopEntries.mono-screensaver = {
+    name = "Salvapantallas";
+    genericName = "Logo de NixOS girando en 3D";
+    comment = "Se quita al mover el ratón o tocar una tecla";
+    exec = "mono-screensaver";
+    icon = "nix-snowflake";
+    categories = [ "Utility" ];
+    settings.Keywords = "screensaver;salvapantallas;nixos;fetch;";
   };
 
   # ── Lanzador: fuzzel ─────────────────────────────────────

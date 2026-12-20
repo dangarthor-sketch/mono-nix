@@ -19,7 +19,6 @@ Abre esta carpeta en VS Code (lanzador → **Configuración de NixOS**) y usa la
 | `modules/common.nix` | programas instalados para todo el sistema |
 | `home/shell.nix` | editor, terminal, asociaciones de archivos |
 | `home/niri.nix` | atajos y comportamiento de niri |
-| `home/kde.nix` | configuración de KDE Plasma |
 | `hosts/escritorio/` | lo específico de este ordenador (usuario, idioma, discos) |
 | `dotfiles/` | archivos de configuración que se copian tal cual |
 
