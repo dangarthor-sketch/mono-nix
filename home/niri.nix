@@ -533,6 +533,25 @@ in
     run $w --group KDE --key contrast 4
   '';
 
+  # ── Tema de las apps GTK (Firefox, Mission Center, pavucontrol…) ──
+  # Breeze oscuro, a juego con las apps Qt; antes lo escribía Plasma.
+  gtk = {
+    enable = true;
+    theme = { name = "Breeze-Dark"; package = pkgs.kdePackages.breeze-gtk; };
+    iconTheme = { name = "breeze-dark"; package = pkgs.kdePackages.breeze-icons; };
+    cursorTheme = { name = "breeze_cursors"; package = pkgs.kdePackages.breeze; size = 24; };
+    gtk3.extraConfig.gtk-application-prefer-dark-theme = true;
+    gtk4.theme = null;   # GTK 4 usa libadwaita en oscuro (color-scheme de abajo)
+  };
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+  home.pointerCursor = {
+    name = "breeze_cursors";
+    package = pkgs.kdePackages.breeze;
+    size = 24;
+    enable = true;
+    gtk.enable = true;
+  };
+
   # Entradas del menú de apps (lanzador de Quickshell y fuzzel)
   xdg.desktopEntries.mono-updates = {
     name = tr "Buscar actualizaciones" "Check for updates";
